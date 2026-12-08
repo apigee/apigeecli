@@ -12,103 +12,94 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+version: "2"
+
 run:
   concurrency: 4
-  deadline: 20m
+  timeout: 20m
   issues-exit-code: 1
   tests: false
-  exclude-dirs:
-    - cicd
-    - docs
-    - test
-    - third-party
 
 output:
-  formats: tab
-  print-issued-lines: true
-  print-linter-name: true
-
-linters-settings:
-  errcheck:
-    check-type-assertions: false
-    check-blank: false
-  golint:
-    min-confidence: 0.8
-  gofmt:
-    simplify: true
-  gocyclo:
-    min-complexity: 10
-  maligned:
-    suggest-new: true
-  goconst:
-    min-len: 3
-    min-occurrences: 3
-  depguard:
-    list-type: blacklist
-    include-go-root: false
-  misspell:
-    locale: US
-  lll:
-    line-length: 120
-    tab-width: 1
-  unused:
-    check-exported: false
-  unparam:
-    check-exported: false
-  nakedret:
-    max-func-lines: 30
-  prealloc:
-    simple: true
-    range-loops: true
-    for-loops: false
-  gosec:
-    includes:
-      - G401
-      - G402
-      - G404
+  formats:
+    tab:
+      path: stdout
+      print-linter-name: true
 
 linters:
+  default: none
   enable:
-    - govet
-    - errcheck
-#   - copyloopvar
-    - gocritic
-    - gofumpt
-    - revive
-    - gosimple
-    - govet
-    - lll
-    - stylecheck
-    - unconvert
-    - unparam
-    - ineffassign
-    - staticcheck
-    - typecheck
-    - unused
     - bodyclose
+    - errcheck
     - goconst
-    - gofmt
-    - goimports
+    - gocritic
     - gosec
+    - govet
+    - ineffassign
+    - lll
     - misspell
     - nakedret
     - prealloc
+    - revive
+    - staticcheck
     - unconvert
-  enable-all: false
-  disable-all: true
-  fast: false
+    - unparam
+    - unused
+  settings:
+    errcheck:
+      check-type-assertions: false
+      check-blank: false
+    goconst:
+      min-len: 3
+      min-occurrences: 3
+    gosec:
+      includes:
+        - G401
+        - G402
+        - G404
+    lll:
+      line-length: 120
+      tab-width: 1
+    misspell:
+      locale: US
+    nakedret:
+      max-func-lines: 30
+    prealloc:
+      simple: true
+      range-loops: true
+      for-loops: false
+  exclusions:
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - cicd
+      - docs
+      - test
+      - third-party
+    rules:
+      - linters:
+          - gosec
+        text: "G[105,202,401,505]"
+      - linters:
+          - govet
+        text: "shadows declaration"
+      - linters:
+          - staticcheck
+        text: "SA1019:"
 
-issues:
-  exclude-rules:
-    - linters:
-        - gosec
-      text: "G[105,202,401,505]"
-    - linters:
-        - goimports
-      text: "File is not `goimports`-ed"
-    - linters:
-        - govet
-      text: "shadows declaration"
-    - linters:
-        - staticcheck
-      text: "SA1019:"
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+  settings:
+    gofmt:
+      simplify: true
+  exclusions:
+    paths:
+      - cicd
+      - docs
+      - test
+      - third-party
