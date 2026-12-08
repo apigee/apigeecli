@@ -75,14 +75,14 @@ linters:
       - legacy
       - std-error-handling
     paths:
-      - cicd
-      - docs
-      - test
-      - third-party
+      - ^cicd/
+      - ^docs/
+      - ^test/
+      - ^third-party/
     rules:
       - linters:
           - gosec
-        text: "G[105,202,401,505]"
+        text: "^G(105|202|401|505):"
       - linters:
           - govet
         text: "shadows declaration"
@@ -99,7 +99,7 @@ formatters:
       simplify: true
   exclusions:
     paths:
-      - cicd
-      - docs
-      - test
-      - third-party
+      - ^cicd/
+      - ^docs/
+      - ^test/
+      - ^third-party/

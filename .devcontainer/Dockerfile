@@ -14,7 +14,7 @@
 
 FROM gcr.io/projectsigstore/cosign:latest@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31 as cosign
 
-FROM mcr.microsoft.com/devcontainers/go:1.23-bookworm@@sha256:2e00578e7c526e76ebd51597260928d8542d27c17ffe6390d79200638c51a3e6
+FROM mcr.microsoft.com/devcontainers/go:1.25-bookworm@sha256:21419f065da72c4f6b8eac9d4ebf2cbc7487606d7cc01ee2bfa3070166685389
 
 COPY --from=cosign /ko-app/cosign /usr/bin
 
@@ -27,7 +27,7 @@ RUN go install github.com/google/go-licenses@5348b744d0983d85713295ea08a20cca165
 # v0.7.0
 RUN go install mvdan.cc/gofumpt@86bffd62437a3c437c0b84d5d5ab244824e762fc
 
-RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/bff93a148ad87c64fafaa00f01701e0b4f26fd09/install.sh | sh -s -- -b $(go env GOPATH)/bin v1.60.2
+RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/25c5369a93aacb8cccea0d46e1569ca4a194564d/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.15.0
 
 RUN echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
 RUN sudo apt update
