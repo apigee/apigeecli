@@ -43,9 +43,6 @@ jobs:
           version: v2.15.0
           args: --timeout=4m
 
-      - name: Write private key to disk
-        run: echo "${{ secrets.COSIGN_PRIVATE_KEY }}" > /tmp/cosign.key
-
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       - name: Run GoReleaser
@@ -55,6 +52,7 @@ jobs:
           version: v2.20.5
           args: release --clean
         env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           GITHUB_TOKEN: ${{ secrets.TOKEN }}
 

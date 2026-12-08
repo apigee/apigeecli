@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM gcr.io/projectsigstore/cosign:latest@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31 as cosign
+FROM gcr.io/projectsigstore/cosign:v2.6.1@sha256:68839b7f13dac5a6744a5d8818e984dd39183374e37855c19e14d623d9bc9037 AS cosign
 
 FROM mcr.microsoft.com/devcontainers/go:1.25-bookworm@sha256:21419f065da72c4f6b8eac9d4ebf2cbc7487606d7cc01ee2bfa3070166685389
 
@@ -29,9 +29,18 @@ RUN go install mvdan.cc/gofumpt@86bffd62437a3c437c0b84d5d5ab244824e762fc
 
 RUN curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/25c5369a93aacb8cccea0d46e1569ca4a194564d/install.sh | sh -s -- -b $(go env GOPATH)/bin v2.15.0
 
-RUN echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
-RUN sudo apt update
-RUN sudo apt install -y goreleaser curl jq
+# goreleaser v2.20.5; sha256 values from the release's checksums.txt
+RUN arch="$(dpkg --print-architecture)" \
+    && case "$arch" in \
+         amd64) sha=28fbc82b85497da606d4267cc539303d9c7d3d07ad70c74edf9657f39d6ba813 ;; \
+         arm64) sha=d2daf5e661634e4d675d1afc54e9888b4d0f96b9e0903d86bb583b029315b060 ;; \
+         *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
+       esac \
+    && curl -sSfL -o /tmp/goreleaser.deb "https://github.com/goreleaser/goreleaser/releases/download/v2.20.5/goreleaser_2.20.5_${arch}.deb" \
+    && echo "${sha}  /tmp/goreleaser.deb" | sha256sum -c - \
+    && sudo apt-get update \
+    && sudo apt-get install -y /tmp/goreleaser.deb curl jq \
+    && rm /tmp/goreleaser.deb
 
 # ref: https://stackoverflow.com/questions/28372328/how-to-install-the-google-cloud-sdk-in-a-docker-image
 RUN curl https://dl.google.com/dl/cloudsdk/release/google-cloud-sdk.tar.gz > /tmp/google-cloud-sdk.tar.gz
