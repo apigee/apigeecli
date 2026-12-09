@@ -15,7 +15,8 @@
 # Approves Dependabot pull requests and enables auto-merge on them, so they
 # merge once the required status checks pass. dependabot.yml disables version
 # updates, so the only Dependabot pull requests are security updates. Major
-# version updates are left for a person to review.
+# version updates, updates whose type can't be determined, and PRs carrying
+# commits not made by Dependabot are left for a person to review.
 # https://docs.github.com/en/code-security/tutorials/secure-your-dependencies/automate-dependabot-with-actions
 
 name: Dependabot auto-merge
@@ -36,8 +37,29 @@ jobs:
       - name: Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # fetch-metadata verifies only the PR's first commit. Require every commit
+      # to be a verified Dependabot commit, so a commit someone else pushes to a
+      # Dependabot branch is never approved by this workflow.
+      - name: Check that every commit is from Dependabot
+        id: commits
+        run: |
+          others=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | select(.author.login != "dependabot[bot]" or .commit.verification.verified != true) | .sha')
+          if [ -n "$others" ]; then
+            echo "::notice::Commits not made by Dependabot; leaving this PR for a person: $others"
+            echo "only-dependabot=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "only-dependabot=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Approve and enable auto-merge
-        if: steps.metadata.outputs.update-type != 'version-update:semver-major'
+        if: >-
+          steps.commits.outputs.only-dependabot == 'true' &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor')
         run: |
           gh pr review --approve "$PR_URL"
           gh pr merge --auto --squash "$PR_URL"
