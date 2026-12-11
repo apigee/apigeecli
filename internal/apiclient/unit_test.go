@@ -802,47 +802,57 @@ func TestDownloadResourceMock(t *testing.T) {
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte("zipdata"))
 	})
+
+	// DownloadResource now applies filepath.Base, so files always land in CWD.
+	origDir, _ := os.Getwd()
 	dir := t.TempDir()
+	os.Chdir(dir)
+	defer os.Chdir(origDir)
 
 	t.Run("zip", func(t *testing.T) {
-		name := filepath.Join(dir, "proxy")
-		if err := DownloadResource(srv.URL, name, ".zip", true); err != nil {
+		if err := DownloadResource(srv.URL, "proxy", ".zip", true); err != nil {
 			t.Fatal(err)
 		}
-		b, err := os.ReadFile(name + ".zip")
+		b, err := os.ReadFile("proxy.zip")
 		if err != nil || string(b) != "zipdata" {
 			t.Errorf("got %q, %v", b, err)
 		}
+		os.Remove("proxy.zip")
 	})
 	t.Run("plain", func(t *testing.T) {
-		name := filepath.Join(dir, "res.txt")
-		if err := DownloadResource(srv.URL, name, "", false); err != nil {
+		if err := DownloadResource(srv.URL, "res.txt", "", false); err != nil {
 			t.Fatal(err)
 		}
-		b, err := os.ReadFile(name)
+		b, err := os.ReadFile("res.txt")
 		if err != nil || string(b) != "zipdata" {
 			t.Errorf("got %q, %v", b, err)
 		}
+		os.Remove("res.txt")
 	})
 	t.Run("server error", func(t *testing.T) {
 		status = http.StatusInternalServerError
 		defer func() { status = http.StatusOK }()
-		if err := DownloadResource(srv.URL, filepath.Join(dir, "bad"), "", true); err == nil {
+		if err := DownloadResource(srv.URL, "bad", "", true); err == nil {
 			t.Error("expected error")
 		}
+		os.Remove("bad")
 	})
-	t.Run("cannot create file", func(t *testing.T) {
-		if err := DownloadResource(srv.URL, filepath.Join(dir, "no", "such", "dir", "f"), "", true); err == nil {
-			t.Error("expected error")
+	t.Run("traversal stripped", func(t *testing.T) {
+		// filepath.Base strips directory components
+		if err := DownloadResource(srv.URL, "../../../etc/evil", ".zip", true); err != nil {
+			t.Fatal(err)
 		}
+		if _, err := os.Stat("evil.zip"); os.IsNotExist(err) {
+			t.Error("file should exist in CWD as evil.zip")
+		}
+		os.Remove("evil.zip")
 	})
 	t.Run("dry run", func(t *testing.T) {
 		t.Setenv("APIGEECLI_DRYRUN", "1")
-		name := filepath.Join(dir, "dry")
-		if err := DownloadResource(srv.URL, name, "", true); err != nil {
+		if err := DownloadResource(srv.URL, "dry", "", true); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := os.Stat(name); err == nil {
+		if _, err := os.Stat("dry"); err == nil {
 			t.Error("dry run should not create a file")
 		}
 	})
@@ -1062,14 +1072,19 @@ func TestFetchBundle(t *testing.T) {
 	SetApigeeOrg("myorg")
 	dir := t.TempDir()
 
-	name := filepath.Join(dir, "proxy1")
-	if err := FetchBundle("apis", "", name, "3", false); err != nil {
+	// DownloadResource now applies filepath.Base, so the bundle
+	// lands in CWD. We chdir to a temp dir for this test.
+	oldWd2, _ := os.Getwd()
+	os.Chdir(dir)
+	defer os.Chdir(oldWd2)
+
+	if err := FetchBundle("apis", "", "proxy1", "3", false); err != nil {
 		t.Fatal(err)
 	}
-	if gotPath != "/v1/organizations/myorg/apis"+name+"/revisions/3" || gotFormat != "bundle" {
+	if gotPath != "/v1/organizations/myorg/apis/proxy1/revisions/3" || gotFormat != "bundle" {
 		t.Errorf("path=%q format=%q", gotPath, gotFormat)
 	}
-	if b, err := os.ReadFile(name + ".zip"); err != nil || string(b) != "bundle-bytes" {
+	if b, err := os.ReadFile(filepath.Join(dir, "proxy1.zip")); err != nil || string(b) != "bundle-bytes" {
 		t.Errorf("got %q, %v", b, err)
 	}
 

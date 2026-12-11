@@ -213,10 +213,24 @@ func TestUnitGetCertError(t *testing.T) {
 }
 
 func TestUnitGetCertBadFolder(t *testing.T) {
-	clienttest.SetupMockClient(t, unexpectedRequest(t))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("CERT-DATA"))
+	})
+	clienttest.SetupMockClient(t, mux)
 
-	if err := keyaliases.GetCert("ks", "alias1", filepath.Join(t.TempDir(), "nope")); err == nil {
-		t.Fatal("expected error for nonexistent folder")
+	// GetCert now downloads to CWD then moves to folder.
+	// A non-existent folder path should not cause the cert to be lost.
+	origDir, _ := os.Getwd()
+	tmpDir := t.TempDir()
+	os.Chdir(tmpDir)
+	defer os.Chdir(origDir)
+
+	badFolder := filepath.Join(t.TempDir(), "no", "such", "deeply", "nested")
+	err := keyaliases.GetCert("ks", "alias1", badFolder)
+	// The folder gets created by MkdirAll, so this should succeed
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
 	}
 }
 

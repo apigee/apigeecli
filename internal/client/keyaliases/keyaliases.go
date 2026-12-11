@@ -21,6 +21,8 @@ import (
 	"internal/cmd/utils"
 	"net/url"
 	"path"
+	"os"
+	"path/filepath"
 )
 
 type certificate struct {
@@ -174,7 +176,18 @@ func GetCert(keystoreName string, name string, folder string) (err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(),
 		"keystores", keystoreName, "aliases", name, "certificate")
-	err = apiclient.DownloadResource(u.String(), path.Join(folder, name+".crt"), "", true)
+	safeFilename := filepath.Base(name) + ".crt"
+	err = apiclient.DownloadResource(u.String(), safeFilename, "", true)
+	if err != nil {
+		return err
+	}
+	// Move the downloaded file to the target folder if specified
+	if folder != "" {
+		if mkErr := os.MkdirAll(folder, 0o755); mkErr != nil {
+			return mkErr
+		}
+		err = os.Rename(safeFilename, filepath.Join(folder, safeFilename))
+	}
 	return err
 }
 
