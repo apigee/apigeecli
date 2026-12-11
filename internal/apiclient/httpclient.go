@@ -233,6 +233,15 @@ func DownloadFile(url string, auth bool) (resp *http.Response, err error) {
 func DownloadResource(url string, name string, resType string, auth bool) error {
 	var filename string
 
+	// Sanitize name to prevent path traversal (CWE-22). The name may
+	// originate from an API response (e.g., proxy or sharedflow entity
+	// names). filepath.Base strips all directory components, confining
+	// the write to the caller's working directory. Legitimate entity
+	// names have no path separators, so this is identity for valid input.
+	// Callers that need a subdirectory (e.g., keyaliases passing
+	// folder/name.crt) join the folder themselves after this function.
+	name = filepath.Base(name)
+
 	if resType == ".zip" {
 		filename = name + ".zip"
 	} else {
