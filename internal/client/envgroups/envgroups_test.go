@@ -26,7 +26,7 @@ func TestCreate(t *testing.T) {
 	hostnames := []string{"api.example1.com", "api.example2.com"}
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Create(name, hostnames); err != nil {
 		t.Fatalf("%v", err)
@@ -36,7 +36,7 @@ func TestCreate(t *testing.T) {
 func TestGet(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Get(name); err != nil {
 		t.Fatalf("%v", err)
@@ -46,7 +46,7 @@ func TestGet(t *testing.T) {
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := List(); err != nil {
 		t.Fatalf("%v", err)
@@ -56,7 +56,7 @@ func TestList(t *testing.T) {
 func TestAttach(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := os.Getenv("APIGEE_ENV")
 	if _, err := Attach(name, env); err != nil {
@@ -67,7 +67,7 @@ func TestAttach(t *testing.T) {
 func TestListAttach(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := ListAttach(name); err != nil {
 		t.Fatalf("%v", err)
@@ -78,7 +78,7 @@ func TestPatchHosts(t *testing.T) {
 	hostnames := []string{"api.example4.com", "api.example3.com"}
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := PatchHosts(name, hostnames); err != nil {
 		t.Fatalf("%v", err)
@@ -88,7 +88,7 @@ func TestPatchHosts(t *testing.T) {
 func TestDetachEnvironment(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := os.Getenv("APIGEE_ENV")
 	if _, err := DetachEnvironment(name, env); err != nil {
@@ -99,7 +99,7 @@ func TestDetachEnvironment(t *testing.T) {
 func TestDelete(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Delete(name); err != nil {
 		t.Fatalf("%v", err)

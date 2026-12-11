@@ -12,10 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package keyaliases
+package keyaliases_test
 
 import (
 	"internal/client/clienttest"
+	"internal/client/keyaliases"
 	"internal/client/keystores"
 	"os"
 	"path"
@@ -32,7 +33,7 @@ var cliPath = os.Getenv("APIGEECLI_PATH")
 func TestCreateKeystore(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := keystores.Create(keyStoreName); err != nil {
 		t.Fatalf("%v", err)
@@ -42,13 +43,13 @@ func TestCreateKeystore(t *testing.T) {
 func TestCreateOrUpdateSelfSigned(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
-	if _, err := CreateOrUpdateSelfSigned(keyStoreName, "test", false, true, true,
+	if _, err := keyaliases.CreateOrUpdateSelfSigned(keyStoreName, "test", false, true, true,
 		path.Join(cliPath, "test", "self-signed.json")); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if _, err := Delete(keyStoreName, name); err != nil {
+	if _, err := keyaliases.Delete(keyStoreName, name); err != nil {
 		t.Fatalf("%v", err)
 	}
 }
@@ -56,17 +57,17 @@ func TestCreateOrUpdateSelfSigned(t *testing.T) {
 func TestCreateOrUpdatePfx(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	password := os.Getenv("APIGEE_KEYALIAS_PWD")
 	if password == "" {
-		t.Fatalf("APIGEE_KEYALIAS_PWD not set")
+		t.Skip("APIGEE_KEYALIAS_PWD not set")
 	}
-	if _, err := CreateOrUpdatePfx(keyStoreName, "test", false, true, true,
+	if _, err := keyaliases.CreateOrUpdatePfx(keyStoreName, "test", false, true, true,
 		path.Join(cliPath, "test", "pkcs12.pfx"), password); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if _, err := Delete(keyStoreName, name); err != nil {
+	if _, err := keyaliases.Delete(keyStoreName, name); err != nil {
 		t.Fatalf("%v", err)
 	}
 }
@@ -74,13 +75,13 @@ func TestCreateOrUpdatePfx(t *testing.T) {
 func TestCreateOrUpdateKeyCert(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	password := os.Getenv("APIGEE_KEYALIAS_PWD")
 	if password == "" {
-		t.Fatalf("APIGEE_KEYALIAS_PWD not set")
+		t.Skip("APIGEE_KEYALIAS_PWD not set")
 	}
-	if _, err := CreateOrUpdateKeyCert(keyStoreName, "test", false, true, true,
+	if _, err := keyaliases.CreateOrUpdateKeyCert(keyStoreName, "test", false, true, true,
 		path.Join(cliPath, "test", "cert.pem"), path.Join(cliPath, "test", "key.pem"), password); err != nil {
 		t.Fatalf("%v", err)
 	}
@@ -89,12 +90,12 @@ func TestCreateOrUpdateKeyCert(t *testing.T) {
 func TestGetCert(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
+		t.Skip("skipping integration test:", err)
+	}
+	if err := keyaliases.GetCert(keyStoreName, "test", ""); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if err := GetCert(keyStoreName, "test"); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Delete(keyStoreName, name); err != nil {
+	if _, err := keyaliases.Delete(keyStoreName, name); err != nil {
 		t.Fatalf("%v", err)
 	}
 }
@@ -102,12 +103,12 @@ func TestGetCert(t *testing.T) {
 func TestCreateCSR(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
+		t.Skip("skipping integration test:", err)
+	}
+	if _, err := keyaliases.CreateCSR(keyStoreName, "test"); err != nil {
 		t.Fatalf("%v", err)
 	}
-	if _, err := CreateCSR(keyStoreName, "test"); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Delete(keyStoreName, name); err != nil {
+	if _, err := keyaliases.Delete(keyStoreName, name); err != nil {
 		t.Fatalf("%v", err)
 	}
 }
@@ -115,9 +116,9 @@ func TestCreateCSR(t *testing.T) {
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
-	if _, err := List(keyStoreName); err != nil {
+	if _, err := keyaliases.List(keyStoreName); err != nil {
 		t.Fatalf("%v", err)
 	}
 	if _, err := keystores.Delete(keyStoreName); err != nil {

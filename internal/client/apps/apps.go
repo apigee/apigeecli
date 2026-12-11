@@ -25,7 +25,6 @@ import (
 	"os"
 	"path"
 	"strconv"
-	"strings"
 	"sync"
 
 	"github.com/thedevsaddam/gojsonq"
@@ -104,6 +103,15 @@ func Get(appID string) (respBody []byte, err error) {
 	return respBody, err
 }
 
+type appPayload struct {
+	Name         string      `json:"name"`
+	APIProducts  []string    `json:"apiProducts,omitempty"`
+	CallbackURL  string      `json:"callbackUrl,omitempty"`
+	KeyExpiresIn string      `json:"keyExpiresIn,omitempty"`
+	Scopes       []string    `json:"scopes,omitempty"`
+	Attributes   []attribute `json:"attributes,omitempty"`
+}
+
 // Update
 func Update(name string, email string, expires string, callback string, apiProducts []string, scopes []string, attrs map[string]string) (respBody []byte, err error) {
 	return createOrUpdate(name, email, expires, callback, apiProducts, scopes, attrs, UPDATE)
@@ -112,36 +120,35 @@ func Update(name string, email string, expires string, callback string, apiProdu
 func createOrUpdate(name string, email string, expires string, callback string, apiProducts []string, scopes []string, attrs map[string]string, action Action) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	app := []string{}
-
-	app = append(app, "\"name\":\""+name+"\"")
+	app := appPayload{Name: name}
 
 	if len(apiProducts) > 0 {
-		app = append(app, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
+		app.APIProducts = apiProducts
 	}
 
 	if callback != "" {
-		app = append(app, "\"callbackUrl\":\""+callback+"\"")
+		app.CallbackURL = callback
 	}
 
 	if expires != "" {
-		app = append(app, "\"keyExpiresIn\":\""+expires+"\"")
+		app.KeyExpiresIn = expires
 	}
 
 	if len(scopes) > 0 {
-		app = append(app, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
+		app.Scopes = scopes
 	}
 
 	if len(attrs) != 0 {
-		attributes := []string{}
 		for key, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+key+"\",\"value\":\""+value+"\"}")
+			app.Attributes = append(app.Attributes, attribute{Name: key, Value: value})
 		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		app = append(app, attributesStr)
 	}
 
-	payload := "{" + strings.Join(app, ",") + "}"
+	payloadBytes, err := json.Marshal(app)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	if action == CREATE {
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", email, "apps")
@@ -261,24 +268,25 @@ func ListApps(productName string) (respBody []byte, err error) {
 func GenerateKey(name string, developerID string, apiProducts []string, callback string, expires string, scopes []string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	key := []string{}
-
-	key = append(key, "\"name\":\""+name+"\"")
-	key = append(key, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
+	key := appPayload{Name: name, APIProducts: apiProducts}
 
 	if callback != "" {
-		key = append(key, "\"callbackUrl\":\""+callback+"\"")
+		key.CallbackURL = callback
 	}
 
 	if expires != "" {
-		key = append(key, "\"keyExpiresIn\":\""+expires+"\"")
+		key.KeyExpiresIn = expires
 	}
 
 	if len(scopes) > 0 {
-		key = append(key, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
+		key.Scopes = scopes
 	}
 
-	payload := "{" + strings.Join(key, ",") + "}"
+	payloadBytes, err := json.Marshal(key)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", developerID, "apps", name)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
@@ -545,12 +553,6 @@ func createAsyncApp(app application, developerEntities developers.Appdevelopers,
 		}
 	}
 	clilog.Debug.Printf("Completed entity: %s", app.Name)
-}
-
-func getArrayStr(str []string) string {
-	tmp := strings.Join(str, ",")
-	tmp = strings.ReplaceAll(tmp, ",", "\",\"")
-	return tmp
 }
 
 func getNewDeveloperId(oldDeveloperId string, developerEntities developers.Appdevelopers) (developerEmail string, newDeveloperId string, err error) {

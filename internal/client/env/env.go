@@ -24,7 +24,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"strings"
 )
 
 type Environments struct {
@@ -63,25 +62,25 @@ type AnalyticsConfig struct {
 
 // Create
 func Create(envType string, deploymentType string, fwdProxyURI string) (respBody []byte, err error) {
-	environment := []string{}
-	environment = append(environment, "\"name\":\""+apiclient.GetApigeeEnv()+"\"")
-
-	if deploymentType != "" {
-		if deploymentType != "PROXY" && deploymentType != "ARCHIVE" {
-			return nil, fmt.Errorf("deploymentType must be PROXY or ARCHIVE")
-		}
-		environment = append(environment, "\"deployment_type\":\""+deploymentType+"\"")
+	if deploymentType != "" && deploymentType != "PROXY" && deploymentType != "ARCHIVE" {
+		return nil, fmt.Errorf("deploymentType must be PROXY or ARCHIVE")
 	}
 
-	if fwdProxyURI != "" {
-		environment = append(environment, "\"forwardProxyUri\":\""+fwdProxyURI+"\"")
+	payloadBytes, err := json.Marshal(struct {
+		Name           string `json:"name"`
+		DeploymentType string `json:"deployment_type,omitempty"`
+		ForwardProxy   string `json:"forwardProxyUri,omitempty"`
+		Type           string `json:"type,omitempty"`
+	}{
+		Name:           apiclient.GetApigeeEnv(),
+		DeploymentType: deploymentType,
+		ForwardProxy:   fwdProxyURI,
+		Type:           envType,
+	})
+	if err != nil {
+		return nil, err
 	}
-
-	if envType != "" {
-		environment = append(environment, "\"type\":\""+envType+"\"")
-	}
-
-	payload := "{" + strings.Join(environment, ",") + "}"
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments")
@@ -142,11 +141,14 @@ func GetAllDeployments() (respBody []byte, err error) {
 		return nil, err
 	}
 
-	deployments := []string{}
-
-	deployments = append(deployments, "\"proxies\":"+string(proxiesResponse))
-	deployments = append(deployments, "\"sharedFlows\":"+string(sharedFlowsResponse))
-	payload := "{" + strings.Join(deployments, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Proxies     json.RawMessage `json:"proxies"`
+		SharedFlows json.RawMessage `json:"sharedFlows"`
+	}{Proxies: proxiesResponse, SharedFlows: sharedFlowsResponse})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	apiclient.ClientPrintHttpResponse.Set(apiclient.GetCmdPrintHttpResponseSetting())
 	err = apiclient.PrettyPrint("json", []byte(payload))
@@ -177,8 +179,8 @@ func SetEnvProperty(name string, value string) (err error) {
 	type environment struct {
 		Name           string        `json:"name,omitempty"`
 		Description    string        `json:"description,omitempty"`
-		CreatedAt      string        `json:"-,omitempty"`
-		LastModifiedAt string        `json:"-,omitempty"`
+		CreatedAt      string        `json:"-"`
+		LastModifiedAt string        `json:"-"`
 		Properties     envProperties `json:"properties,omitempty"`
 	}
 
@@ -246,9 +248,9 @@ func ClearEnvProperties() (err error) {
 	type environment struct {
 		Name           string        `json:"name,omitempty"`
 		Description    string        `json:"description,omitempty"`
-		CreatedAt      string        `json:"-,omitempty"`
-		LastModifiedAt string        `json:"-,omitempty"`
-		Properties     envProperties `json:"-,omitempty"`
+		CreatedAt      string        `json:"-"`
+		LastModifiedAt string        `json:"-"`
+		Properties     envProperties `json:"-"`
 	}
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
@@ -306,8 +308,18 @@ func UpdateSecurityActionsConfig(action bool) (respBody []byte, err error) {
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments",
 		apiclient.GetApigeeEnv(), "apiSecurityRuntimeConfig")
 
-	payload := fmt.Sprintf("{ \"name\": \"organizations/%s/environments/%s/securityActionsConfig\",\"payload\": %t}",
-		apiclient.GetApigeeOrg(), apiclient.GetApigeeEnv(), action)
+	payloadBytes, err := json.Marshal(struct {
+		Name    string `json:"name"`
+		Payload bool   `json:"payload"`
+	}{
+		Name: fmt.Sprintf("organizations/%s/environments/%s/securityActionsConfig",
+			apiclient.GetApigeeOrg(), apiclient.GetApigeeEnv()),
+		Payload: action,
+	})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PATCH")
 	return respBody, err

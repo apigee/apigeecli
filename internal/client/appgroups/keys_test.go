@@ -27,7 +27,7 @@ func TestCreateKey(t *testing.T) {
 	}
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	TestCreateApp(t)
@@ -40,7 +40,7 @@ func TestCreateKey(t *testing.T) {
 func TestGetKey(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetKey(name, appName, "key1"); err != nil {
 		t.Fatalf("%v", err)
@@ -50,7 +50,7 @@ func TestGetKey(t *testing.T) {
 func TestManageKey(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := ManageKey(name, appName, "key1", "approve"); err != nil {
 		t.Fatalf("%v", err)
@@ -60,7 +60,7 @@ func TestManageKey(t *testing.T) {
 func TestDeleteKey(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := DeleteKey(name, appName, "key1"); err != nil {
 		t.Fatalf("%v", err)

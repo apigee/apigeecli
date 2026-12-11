@@ -113,17 +113,19 @@ func CreateInstance(apiHubInstanceId string, cmekName string) (respBody []byte, 
 		u.RawQuery = q.Encode()
 	}
 
-	instance := []string{}
-	config := []string{}
+	type instanceConfig struct {
+		CmekKeyName string `json:"cmekKeyName"`
+	}
 
 	name := fmt.Sprintf("projects/%s/locations/%s/instance", apiclient.GetProjectID(), apiclient.GetRegistryRegion())
-	instance = append(instance, "\"name\":"+"\""+name+"\"")
-
-	config = append(config, "\"cmekKeyName\":"+"\""+cmekName+"\"")
-	configJson := "{" + strings.Join(config, ",") + "}"
-	instance = append(instance, "\"config\":"+configJson)
-
-	payload := "{" + strings.Join(instance, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Name   string         `json:"name"`
+		Config instanceConfig `json:"config"`
+	}{Name: name, Config: instanceConfig{CmekKeyName: cmekName}})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }
@@ -152,7 +154,13 @@ func RegisterHostProject(registrationId string, gcpProjectId string) (respBody [
 	q.Set("hostProjectRegistrationId", registrationId)
 	u.RawQuery = q.Encode()
 
-	payload := fmt.Sprintf("{\"gcpProject\":\"%s\"}", gcpProjectId)
+	payloadBytes, err := json.Marshal(struct {
+		GcpProject string `json:"gcpProject"`
+	}{GcpProject: gcpProjectId})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }
@@ -169,7 +177,13 @@ func CreateRuntimeProjectAttachment(runtimeProjectAttachmentId string, runtimePr
 	q.Set("runtimeProjectAttachmentId", runtimeProjectAttachmentId)
 	u.RawQuery = q.Encode()
 
-	payload := fmt.Sprintf("{\"runtimeProject\":\"%s\"}", runtimeProject)
+	payloadBytes, err := json.Marshal(struct {
+		RuntimeProject string `json:"runtimeProject"`
+	}{RuntimeProject: runtimeProject})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

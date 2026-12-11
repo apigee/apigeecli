@@ -20,7 +20,6 @@ import (
 	"net/url"
 	"path"
 	"strconv"
-	"strings"
 )
 
 type Action uint8
@@ -40,7 +39,13 @@ func CreateObservationJob(observationJobId string, sources []string) (respBody [
 	u.RawQuery = q.Encode()
 
 	if len(sources) != 0 {
-		payload = "{ \"sources\":[\"" + strings.Join(sources, "\", \"") + "\"]}"
+		payloadBytes, err := json.Marshal(struct {
+			Sources []string `json:"sources"`
+		}{Sources: sources})
+		if err != nil {
+			return nil, err
+		}
+		payload = string(payloadBytes)
 	}
 	respBody, err = apiclient.HttpClient(u.String(), payload, "POST")
 	return respBody, err
@@ -112,11 +117,16 @@ func CreateObservationSource(observationSourceId string, pscNetworkConfigs map[s
 	q.Set("observationSourceId", observationSourceId)
 	u.RawQuery = q.Encode()
 
-	networkConfig, err := json.Marshal(pscNetworkConfigs)
+	type gclbObservationSource struct {
+		PscNetworkConfigs map[string]string `json:"pscNetworkConfigs"`
+	}
+	payloadBytes, err := json.Marshal(struct {
+		GclbObservationSource gclbObservationSource `json:"gclbObservationSource"`
+	}{GclbObservationSource: gclbObservationSource{PscNetworkConfigs: pscNetworkConfigs}})
 	if err != nil {
 		return nil, err
 	}
-	payload := "{ \"gclbObservationSource\":{\"pscNetworkConfigs\":" + string(networkConfig) + "}}"
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload, "POST")
 	return respBody, err
 }

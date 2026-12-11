@@ -22,7 +22,7 @@ import (
 func TestListSites(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := List(); err != nil {
 		t.Fatalf("%v", err)
@@ -32,7 +32,7 @@ func TestListSites(t *testing.T) {
 func TestGetSiteIDs(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetSiteIDs(); err != nil {
 		t.Fatalf("%v", err)

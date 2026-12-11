@@ -22,7 +22,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"strings"
 )
 
 type environmentgroups struct {
@@ -39,12 +38,14 @@ type environmentgroup struct {
 
 // Create
 func Create(name string, hostnames []string) (respBody []byte, err error) {
-	envgroup := []string{}
-
-	envgroup = append(envgroup, "\"name\":\""+name+"\"")
-	envgroup = append(envgroup, "\"hostnames\":[\""+getArrayStr(hostnames)+"\"]")
-
-	payload := "{" + strings.Join(envgroup, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Name      string   `json:"name"`
+		Hostnames []string `json:"hostnames"`
+	}{Name: name, Hostnames: hostnames})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "envgroups")
@@ -84,9 +85,13 @@ func PatchHosts(name string, hostnames []string) (respBody []byte, err error) {
 	q.Set("updateMask", "hostnames")
 	u.RawQuery = q.Encode()
 
-	envgroup := []string{}
-	envgroup = append(envgroup, "\"hostnames\":[\""+getArrayStr(hostnames)+"\"]")
-	payload := "{" + strings.Join(envgroup, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Hostnames []string `json:"hostnames"`
+	}{Hostnames: hostnames})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PATCH", "application/merge-patch+json")
 	return respBody, err
@@ -94,9 +99,13 @@ func PatchHosts(name string, hostnames []string) (respBody []byte, err error) {
 
 // Attach
 func Attach(name string, environment string) (respBody []byte, err error) {
-	envgroup := []string{}
-	envgroup = append(envgroup, "\"environment\":\""+environment+"\"")
-	payload := "{" + strings.Join(envgroup, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Environment string `json:"environment"`
+	}{Environment: environment})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "envgroups", name, "attachments")
@@ -160,12 +169,6 @@ func GetAttach(name string, attachment string) (respBody []byte, err error) {
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "envgroups", name, "attachments", attachment)
 	respBody, err = apiclient.HttpClient(u.String())
 	return respBody, err
-}
-
-func getArrayStr(str []string) string {
-	tmp := strings.Join(str, ",")
-	tmp = strings.ReplaceAll(tmp, ",", "\",\"")
-	return tmp
 }
 
 // Import

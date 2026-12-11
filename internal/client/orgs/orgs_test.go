@@ -23,7 +23,7 @@ import (
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := List(); err != nil {
 		t.Fatalf("%v", err)
@@ -33,7 +33,7 @@ func TestList(t *testing.T) {
 func TestGet(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Get(); err != nil {
 		t.Fatalf("%v", err)
@@ -45,7 +45,7 @@ func TestGetOrgField(t *testing.T) {
 	var err error
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if projectID, err = GetOrgField("projectId"); err != nil {
 		t.Fatalf("%v", err)
@@ -58,7 +58,7 @@ func TestGetOrgField(t *testing.T) {
 func TestGetAddOn(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	// TODO: need an org with known addon config and assert here
 	GetAddOn("apiSecurityConfig")
@@ -67,7 +67,7 @@ func TestGetAddOn(t *testing.T) {
 func TestGetDeployedIngressConfig(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetDeployedIngressConfig(true); err != nil {
 		t.Fatalf("%v", err)
@@ -77,7 +77,7 @@ func TestGetDeployedIngressConfig(t *testing.T) {
 func TestGetDeployments(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetDeployments(false); err != nil {
 		t.Fatalf("%v", err)
@@ -87,7 +87,7 @@ func TestGetDeployments(t *testing.T) {
 func TestGetAllDeployments(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetAllDeployments(); err != nil {
 		t.Fatalf("%v", err)
@@ -97,7 +97,7 @@ func TestGetAllDeployments(t *testing.T) {
 func TestSetOrgProperty(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if err := SetOrgProperty("test-prop", "test-value"); err != nil {
 		t.Fatalf("%v", err)
@@ -107,7 +107,7 @@ func TestSetOrgProperty(t *testing.T) {
 func TestUpdate(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Update("test description updates", ""); err != nil {
 		t.Fatalf("%v", err)

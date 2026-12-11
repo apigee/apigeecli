@@ -88,7 +88,7 @@ var RootCmd = &cobra.Command{
 			return fmt.Errorf("token and account flags cannot be used together")
 		}
 
-		if !disableCheck {
+		if !disableCheck && os.Getenv("APIGEECLI_NO_VERSION_CHECK") == "" {
 			if ok, _ := apiclient.TestAndUpdateLastCheck(); !ok {
 				latestVersion, _ := getLatestVersion()
 				if cmd.Version == "" {

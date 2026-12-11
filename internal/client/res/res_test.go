@@ -31,7 +31,7 @@ const (
 func TestCreate(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	resPath := path.Join(cliPath, "test", "test.js")
 	if _, err := Create(name, resPath, resType); err != nil {
@@ -42,7 +42,7 @@ func TestCreate(t *testing.T) {
 func TestGet(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if err := Get(name, resType); err != nil {
 		t.Fatalf("%v", err)
@@ -52,7 +52,7 @@ func TestGet(t *testing.T) {
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := List(resType); err != nil {
 		t.Fatalf("%v", err)
@@ -62,7 +62,7 @@ func TestList(t *testing.T) {
 func TestUpdate(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	resPath := path.Join(cliPath, "test", "test.js")
 	if err := Update(name, resPath, resType); err != nil {
@@ -73,7 +73,7 @@ func TestUpdate(t *testing.T) {
 func TestDelete(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Delete(name, resType); err != nil {
 		t.Fatalf("%v", err)

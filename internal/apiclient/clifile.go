@@ -28,7 +28,27 @@ const (
 	apigeecliPath = ".apigeecli"
 )
 
-var usr *user.User
+// homeDirOverride replaces the user's home directory when locating the
+// preferences file. It is empty in normal use and set only by tests.
+var homeDirOverride string
+
+// SetPreferencesHomeDir makes the preferences file resolve under dir instead
+// of the current user's home directory. Pass "" to restore the default.
+// Intended for tests, which must not read or write the real ~/.apigeecli.
+func SetPreferencesHomeDir(dir string) {
+	homeDirOverride = dir
+}
+
+func preferencesHomeDir() (string, error) {
+	if homeDirOverride != "" {
+		return homeDirOverride, nil
+	}
+	usr, err := user.Current()
+	if err != nil {
+		return "", err
+	}
+	return usr.HomeDir, nil
+}
 
 type apigeeCLI struct {
 	Token     string `json:"token,omitempty"`
@@ -45,13 +65,13 @@ var cliPref *apigeeCLI //= apigeeCLI{}
 func ReadPreferencesFile() (err error) {
 	cliPref = new(apigeeCLI)
 
-	usr, err = user.Current()
+	homeDir, err := preferencesHomeDir()
 	if err != nil {
 		clilog.Debug.Println(err)
 		return err
 	}
 
-	prefFile, err := os.ReadFile(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile))
+	prefFile, err := os.ReadFile(path.Join(homeDir, apigeecliPath, apigeecliFile))
 	if err != nil {
 		clilog.Debug.Println("Cached preferences was not found")
 		return err
@@ -86,16 +106,16 @@ func ReadPreferencesFile() (err error) {
 }
 
 func DeletePreferencesFile() (err error) {
-	usr, err = user.Current()
+	homeDir, err := preferencesHomeDir()
 	if err != nil {
 		clilog.Debug.Println(err)
 		return err
 	}
-	if _, err := os.Stat(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile)); os.IsNotExist(err) {
+	if _, err := os.Stat(path.Join(homeDir, apigeecliPath, apigeecliFile)); os.IsNotExist(err) {
 		clilog.Debug.Println(err)
 		return err
 	}
-	return os.Remove(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile))
+	return os.Remove(path.Join(homeDir, apigeecliPath, apigeecliFile))
 }
 
 func WriteToken(token string) (err error) {
@@ -236,19 +256,19 @@ func GetPreferences() (err error) {
 
 // WritePreferencesFile
 func WritePerferencesFile(payload []byte) (err error) {
-	usr, err = user.Current()
+	homeDir, err := preferencesHomeDir()
 	if err != nil {
 		clilog.Warning.Println(err)
 		return err
 	}
-	_, err = os.Stat(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile))
+	_, err = os.Stat(path.Join(homeDir, apigeecliPath, apigeecliFile))
 	if err == nil {
-		return WriteByteArrayToFile(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile), false, payload)
+		return WriteByteArrayToFile(path.Join(homeDir, apigeecliPath, apigeecliFile), false, payload)
 	} else if os.IsNotExist(err) {
-		if err = os.MkdirAll(path.Join(usr.HomeDir, apigeecliPath), 0o755); err != nil {
+		if err = os.MkdirAll(path.Join(homeDir, apigeecliPath), 0o755); err != nil {
 			return err
 		}
-		return WriteByteArrayToFile(path.Join(usr.HomeDir, apigeecliPath, apigeecliFile), false, payload)
+		return WriteByteArrayToFile(path.Join(homeDir, apigeecliPath, apigeecliFile), false, payload)
 	} else if err != nil {
 		clilog.Warning.Println(err)
 		return err

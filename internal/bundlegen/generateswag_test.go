@@ -41,7 +41,7 @@ func testLoadSwaggerFromFile(specName string, t *testing.T) {
 	var err error
 	if err = clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if oasDocName, _, err = LoadSwaggerFromFile(path.Join(cliPath, "test", specName)); err != nil {
 		t.Fatalf("%v", err)

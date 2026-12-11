@@ -34,7 +34,13 @@ import (
 func Create(name string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "keystores")
-	payload := "{\"name\":\"" + name + "\"}"
+	payloadBytes, err := json.Marshal(struct {
+		Name string `json:"name"`
+	}{Name: name})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

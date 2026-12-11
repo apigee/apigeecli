@@ -35,7 +35,7 @@ func TestCreate(t *testing.T) {
 	}
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Create(name, channelURI, channelID, displayName, attrs, devs); err != nil {
 		t.Fatalf("%v", err)
@@ -45,7 +45,7 @@ func TestCreate(t *testing.T) {
 func TestGet(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Get(name); err != nil {
 		t.Fatalf("%v", err)
@@ -55,7 +55,7 @@ func TestGet(t *testing.T) {
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := List(-1, "", ""); err != nil {
 		t.Fatalf("%v", err)
@@ -65,7 +65,7 @@ func TestList(t *testing.T) {
 func TestManage(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Manage(name, "active"); err != nil {
 		t.Fatalf("%v", err)
@@ -84,7 +84,7 @@ func TestUpdate(t *testing.T) {
 	}
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Update(name, channelURI, channelID, displayName, attrs, devs); err != nil {
 		t.Fatalf("%v", err)
@@ -94,7 +94,7 @@ func TestUpdate(t *testing.T) {
 func TestExport(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Export(); err != nil {
 		t.Fatalf("%v", err)
@@ -104,7 +104,7 @@ func TestExport(t *testing.T) {
 func TestDelete(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Delete(name); err != nil {
 		t.Fatalf("%v", err)

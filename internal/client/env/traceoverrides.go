@@ -15,11 +15,11 @@
 package env
 
 import (
+	"encoding/json"
 	"fmt"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 func CreateTraceOverrides(apiproxy string, exporter string, endpoint string, sampler string, sample_rate string) (respBody []byte, err error) {
@@ -27,11 +27,14 @@ func CreateTraceOverrides(apiproxy string, exporter string, endpoint string, sam
 		return nil, fmt.Errorf("invalid sampler value. Must be OFF or PROBABILITY")
 	}
 
-	traceConfig := []string{}
-	traceConfig = append(traceConfig, "\"apiProxy\":\""+apiproxy+"\"")
-	traceConfig = append(traceConfig, getSamplingConfig(sampler, sample_rate))
-
-	payload := "{" + strings.Join(traceConfig, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		APIProxy       string         `json:"apiProxy"`
+		SamplingConfig samplingConfig `json:"sampling_config"`
+	}{APIProxy: apiproxy, SamplingConfig: samplingConfig{Sampler: sampler, SamplingRate: json.Number(sample_rate)}})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "traceConfig", "overrides")

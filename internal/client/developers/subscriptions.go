@@ -15,19 +15,22 @@
 package developers
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 func CreateSubscription(email string, apiproduct string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	subscription := []string{}
-	subscription = append(subscription, "\"apiproduct\":\""+apiproduct+"\"")
-
-	payload := "{" + strings.Join(subscription, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		APIProduct string `json:"apiproduct"`
+	}{APIProduct: apiproduct})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", url.QueryEscape(email), "subscriptions")
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err

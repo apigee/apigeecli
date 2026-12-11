@@ -15,32 +15,31 @@
 package flowhooks
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strconv"
-	"strings"
 )
 
 // Attach
 func Attach(name string, description string, sharedflow string, continueOnErr *bool) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	flowhook := []string{}
-
-	flowhook = append(flowhook, "\"flowHookPoint\":\""+name+"\"")
-
-	if description != "" {
-		flowhook = append(flowhook, "\"description\":\""+description+"\"")
+	payloadBytes, err := json.Marshal(struct {
+		FlowHookPoint   string `json:"flowHookPoint"`
+		Description     string `json:"description,omitempty"`
+		SharedFlow      string `json:"sharedFlow"`
+		ContinueOnError *bool  `json:"continueOnError,omitempty"`
+	}{
+		FlowHookPoint:   name,
+		Description:     description,
+		SharedFlow:      sharedflow,
+		ContinueOnError: continueOnErr,
+	})
+	if err != nil {
+		return nil, err
 	}
-
-	flowhook = append(flowhook, "\"sharedFlow\":\""+sharedflow+"\"")
-
-	if continueOnErr != nil {
-		flowhook = append(flowhook, "\"continueOnError\":"+strconv.FormatBool(*continueOnErr))
-	}
-
-	payload := "{" + strings.Join(flowhook, ",") + "}"
+	payload := string(payloadBytes)
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "flowhooks", name)
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PUT")
 	return respBody, err

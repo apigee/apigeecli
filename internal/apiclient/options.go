@@ -58,7 +58,10 @@ type ApigeeClientOptions struct {
 	// Space          string // Apigee space
 }
 
-var options *ApigeeClientOptions
+var options = &ApigeeClientOptions{}
+
+// baseURLOverride allows tests to redirect API calls to a local server.
+var baseURLOverride string
 
 type Rate uint8
 
@@ -334,6 +337,9 @@ func GetRegistryRegion() string {
 
 // GetApigeeRegistryURL
 func GetApigeeRegistryURL() (registryURL string) {
+	if registryURLOverride != "" {
+		return registryURLOverride
+	}
 	if options.ProjectID == "" {
 		options.ProjectID = options.Org
 	}
@@ -350,6 +356,9 @@ func GetAPIObserveURL() (apiObserveURL string) {
 
 // GetApigeeBaseURL
 func GetApigeeBaseURL() string {
+	if baseURLOverride != "" {
+		return baseURLOverride
+	}
 	if options.Region != "" {
 		return fmt.Sprintf(baseDRZURL, options.Region)
 	}
@@ -378,4 +387,34 @@ func SetAPI(a API) {
 // GetAPI
 func GetAPI() API {
 	return options.Api
+}
+
+// SetApigeeBaseURL overrides the base URL for API calls.
+// Pass an empty string to restore the default behavior.
+// This is primarily used by tests to redirect calls to an httptest.Server.
+func SetApigeeBaseURL(u string) {
+	baseURLOverride = u
+}
+
+// SetRegistryURLOverride overrides the registry URL for API calls.
+var registryURLOverride string
+
+// GetApigeeRegistryURL returns the registry URL, with override support.
+// The original function is replaced by this one.
+
+// SetRegistryBaseURL overrides the registry base URL for API calls.
+func SetRegistryBaseURL(u string) {
+	registryURLOverride = u
+}
+
+// ResetOptions restores the global options to the given values.
+// This is intended for test cleanup so that unit tests using
+// mock clients do not leak state into integration tests.
+func ResetOptions(o ApigeeClientOptions) {
+	options.Org = o.Org
+	options.Env = o.Env
+	options.Token = o.Token
+	options.ProjectID = o.ProjectID
+	options.ServiceAccount = o.ServiceAccount
+	options.Region = o.Region
 }

@@ -24,6 +24,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -61,38 +62,33 @@ var maxPageSize = 1000
 func Create(name string, channelURI string, channelID string, displayName string, attrs map[string]string, devs map[string]string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	app := []string{}
-
-	app = append(app, "\"name\":\""+name+"\"")
-	if channelURI != "" {
-		app = append(app, "\"channelUri\":\""+channelURI+"\"")
-	}
-
-	if channelID != "" {
-		app = append(app, "\"channelId\":\""+channelID+"\"")
-	}
-
-	if displayName != "" {
-		app = append(app, "\"displayName\":\""+displayName+"\"")
+	req := struct {
+		Name        string             `json:"name"`
+		ChannelURI  string             `json:"channelUri,omitempty"`
+		ChannelID   string             `json:"channelId,omitempty"`
+		DisplayName string             `json:"displayName,omitempty"`
+		Attributes  []payloadAttribute `json:"attributes,omitempty"`
+	}{
+		Name:        name,
+		ChannelURI:  channelURI,
+		ChannelID:   channelID,
+		DisplayName: displayName,
 	}
 
 	if len(devs) > 0 {
 		if len(attrs) == 0 {
 			attrs = make(map[string]string)
 		}
-		attrs["__apigee_reserved__developer_details"] = strings.ReplaceAll(getDeveloperDetails(devs), "\"", "\\\"")
+		attrs["__apigee_reserved__developer_details"] = getDeveloperDetails(devs)
 	}
 
-	if len(attrs) != 0 {
-		attributes := []string{}
-		for key, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+key+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		app = append(app, attributesStr)
-	}
+	req.Attributes = toPayloadAttributes(attrs)
 
-	payload := "{" + strings.Join(app, ",") + "}"
+	payloadBytes, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "appgroups")
 	respBody, err = apiclient.HttpClient(u.String(), payload)
@@ -368,15 +364,44 @@ func getMapAttributes(attrs []attribute) map[string]string {
 }
 
 func getDeveloperDetails(devs map[string]string) string {
-	developerDetails := []string{}
-	for k, v := range devs {
-		developerDetails = append(developerDetails, "{ \"developerId\":\""+k+"\", \"roles\":[ \""+v+"\" ] }")
+	developerDetails := make([]devDetail, 0, len(devs))
+	for _, k := range sortedKeys(devs) {
+		developerDetails = append(developerDetails, devDetail{DeveloperId: k, Roles: []string{devs[k]}})
 	}
 	// The docs https://cloud.google.com/apigee/docs/reference/apis/apigee/rest/v1/organizations.appgroups/create
 	// called for base64 encoding. However, it appears the Apigee Durpal implementation does not require it.
-	// return base64.StdEncoding.EncodeToString([]byte("[" + strings.Join(developerDetails, ",") + "]"))
-	developerDetailsString := "[" + strings.Join(developerDetails, ",") + "]"
-	return developerDetailsString
+	// A slice of plain structs always marshals, so the error is safe to ignore.
+	b, _ := json.Marshal(developerDetails)
+	return string(b)
+}
+
+// payloadAttribute is the wire form of a custom attribute in request bodies.
+// Unlike attribute, it always emits the value, even when empty.
+type payloadAttribute struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// toPayloadAttributes converts a map to a deterministic, name-sorted slice.
+// It returns nil for an empty map so the field is omitted from the payload.
+func toPayloadAttributes(attrs map[string]string) []payloadAttribute {
+	if len(attrs) == 0 {
+		return nil
+	}
+	out := make([]payloadAttribute, 0, len(attrs))
+	for _, k := range sortedKeys(attrs) {
+		out = append(out, payloadAttribute{Name: k, Value: attrs[k]})
+	}
+	return out
 }
 
 func convertToAttributes(a map[string]string) []attribute {

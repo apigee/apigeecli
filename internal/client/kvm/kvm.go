@@ -15,23 +15,24 @@
 package kvm
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strconv"
-	"strings"
 )
 
 // Create
 func Create(proxyName string, name string, encrypt bool) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
-	kvm := []string{}
-
-	kvm = append(kvm, "\"name\":\""+name+"\"")
-	if encrypt {
-		kvm = append(kvm, "\"encrypted\":"+strconv.FormatBool(encrypt))
+	kvm := struct {
+		Name      string `json:"name"`
+		Encrypted bool   `json:"encrypted,omitempty"`
+	}{Name: name, Encrypted: encrypt}
+	payloadBytes, err := json.Marshal(kvm)
+	if err != nil {
+		return nil, err
 	}
-	payload := "{" + strings.Join(kvm, ",") + "}"
+	payload := string(payloadBytes)
 
 	if apiclient.GetApigeeEnv() != "" {
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "keyvaluemaps")

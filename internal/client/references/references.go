@@ -36,22 +36,22 @@ type ref struct {
 	Refers       string `json:"refers,omitempty"`
 }
 
+type referencePayload struct {
+	Name         string `json:"name"`
+	Description  string `json:"description,omitempty"`
+	ResourceType string `json:"resourceType,omitempty"`
+	Refers       string `json:"refers,omitempty"`
+}
+
 // Create references
 func Create(name string, description string, resourceType string, refers string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	reference := []string{}
-
-	reference = append(reference, "\"name\":\""+name+"\"")
-
-	if description != "" {
-		reference = append(reference, "\"description\":\""+description+"\"")
+	payloadBytes, err := json.Marshal(referencePayload{Name: name, Description: description, ResourceType: resourceType, Refers: refers})
+	if err != nil {
+		return nil, err
 	}
-
-	reference = append(reference, "\"resourceType\":\""+resourceType+"\"")
-	reference = append(reference, "\"refers\":\""+refers+"\"")
-
-	payload := "{" + strings.Join(reference, ",") + "}"
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "references")
 	respBody, err = apiclient.HttpClient(u.String(), payload)
@@ -86,23 +86,11 @@ func List() (respBody []byte, err error) {
 func Update(name string, description string, resourceType string, refers string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	reference := []string{}
-
-	reference = append(reference, "\"name\":\""+name+"\"")
-
-	if description != "" {
-		reference = append(reference, "\"description\":\""+description+"\"")
+	payloadBytes, err := json.Marshal(referencePayload{Name: name, Description: description, ResourceType: resourceType, Refers: refers})
+	if err != nil {
+		return nil, err
 	}
-
-	if resourceType != "" {
-		reference = append(reference, "\"resourceType\":\""+resourceType+"\"")
-	}
-
-	if refers != "" {
-		reference = append(reference, "\"refers\":\""+refers+"\"")
-	}
-
-	payload := "{" + strings.Join(reference, ",") + "}"
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "references", name)
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PUT")

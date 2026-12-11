@@ -16,6 +16,7 @@ package apis
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"internal/apiclient"
 	"net/url"
@@ -40,12 +41,13 @@ func CreateTraceSession(name string, revision int, filter map[string]string) (re
 	q.Set("timeout", "567")
 	u.RawQuery = q.Encode()
 
-	var payload string
-	if len(filter) != 0 {
-		payload = "{\"filter\":" + getFilterStr(filter) + "}"
-	} else {
-		payload = "{}"
+	payloadBytes, err := json.Marshal(struct {
+		Filter string `json:"filter,omitempty"`
+	}{Filter: getFilterStr(filter)})
+	if err != nil {
+		return nil, err
 	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

@@ -30,7 +30,7 @@ const (
 func TestCreate(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	apiclient.SetApigeeEnv(name)
 	if _, err := env.Create("BASIC", "PROXY", ""); err != nil {
@@ -47,7 +47,7 @@ func TestCreate(t *testing.T) {
 func TestGet(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	apiclient.SetApigeeEnv(name)
 	if _, err := Get(name); err != nil {
@@ -58,7 +58,7 @@ func TestGet(t *testing.T) {
 func TestList(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	apiclient.SetApigeeEnv(name)
 	if _, err := List(); err != nil {
@@ -69,7 +69,7 @@ func TestList(t *testing.T) {
 func TestUpdate(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	apiclient.SetApigeeEnv(name)
 	if _, err := Update(name, "change description", "KeyStore", keyStoreName); err != nil {
@@ -80,7 +80,7 @@ func TestUpdate(t *testing.T) {
 func TestDelete(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	apiclient.SetApigeeEnv(name)
 	if _, err := Delete(name); err != nil {

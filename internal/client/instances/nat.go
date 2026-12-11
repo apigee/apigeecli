@@ -15,17 +15,21 @@
 package instances
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 // ReserveNatIP
 func ReserveNatIP(name string, natid string) (respBody []byte, err error) {
-	reserveNat := []string{}
-	reserveNat = append(reserveNat, "\"name\":\""+natid+"\"")
-	payload := "{" + strings.Join(reserveNat, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Name string `json:"name"`
+	}{Name: natid})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "instances", name, "natAddresses")

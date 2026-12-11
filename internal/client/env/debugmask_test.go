@@ -29,7 +29,7 @@ func TestSetDebug(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	env := apiclient.GetApigeeEnv()
@@ -52,7 +52,7 @@ func TestGetDebug(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	env := apiclient.GetApigeeEnv()

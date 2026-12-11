@@ -15,20 +15,22 @@
 package eptattachment
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 // Create
 func Create(name string, serviceAttachment string, location string) (respBody []byte, err error) {
-	endpointAttachment := []string{}
-
-	endpointAttachment = append(endpointAttachment, "\"serviceAttachment\":\""+serviceAttachment+"\"")
-	endpointAttachment = append(endpointAttachment, "\"location\":\""+location+"\"")
-
-	payload := "{" + strings.Join(endpointAttachment, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		ServiceAttachment string `json:"serviceAttachment"`
+		Location          string `json:"location"`
+	}{ServiceAttachment: serviceAttachment, Location: location})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "endpointAttachments")
@@ -53,7 +55,7 @@ func Get(name string) (respBody []byte, err error) {
 func Delete(name string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "endpointAttachments", name)
-	respBody, err = apiclient.HttpClient(u.String(), "DELETE")
+	respBody, err = apiclient.HttpClient(u.String(), "", "DELETE")
 	return respBody, err
 }
 

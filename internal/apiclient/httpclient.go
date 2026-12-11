@@ -33,6 +33,12 @@ import (
 	"golang.org/x/time/rate"
 )
 
+// Doer abstracts HTTP request execution. RateLimitedHTTPClient
+// implements it. Tests can substitute a mock.
+type Doer interface {
+	Do(req *http.Request) (*http.Response, error)
+}
+
 // RateLimitedHttpClient
 type RateLimitedHTTPClient struct {
 	client      *http.Client
@@ -379,8 +385,14 @@ func (c *RateLimitedHTTPClient) Do(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-// GetHttpClient returns new http client with a rate limiter
+// GetHttpClient returns new http client with a rate limiter.
+// If a client was injected via SetHTTPClient, it is preserved.
 func GetHttpClient() (err error) {
+	// If a client was injected (e.g., for testing), keep it.
+	if ApigeeAPIClient != nil {
+		return nil
+	}
+
 	var apiRateLimit *rate.Limiter
 
 	switch r := GetRate(); r {
@@ -510,4 +522,19 @@ func printHeaders(httpHeaders http.Header) {
 	}
 	jsonHeaders, _ := json.Marshal(headers)
 	clilog.Debug.Println(string(jsonHeaders))
+}
+
+// SetHTTPClient overrides the global API client for testing.
+// Pass a custom *http.Client (e.g., from httptest.Server) and the
+// rate limiter to use. Pass nil for the rate limiter to disable
+// rate limiting in tests.
+func SetHTTPClient(client *http.Client) {
+	if client == nil {
+		ApigeeAPIClient = nil
+		return
+	}
+	ApigeeAPIClient = &RateLimitedHTTPClient{
+		client:      client,
+		Ratelimiter: noAPIRateLimit,
+	}
 }

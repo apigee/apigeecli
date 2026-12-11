@@ -137,10 +137,14 @@ func Create(name string, content []byte) (respBody []byte, err error) {
 func Attach(name string, revision string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "securityProfiles", name, "environments")
-	attachProfile := []string{}
-	attachProfile = append(attachProfile, "\"name\":"+"\""+apiclient.GetApigeeEnv()+"\"")
-	attachProfile = append(attachProfile, "\"securityProfileRevisionId\":"+"\""+revision+"\"")
-	payload := "{" + strings.Join(attachProfile, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Name                      string `json:"name"`
+		SecurityProfileRevisionID string `json:"securityProfileRevisionId"`
+	}{Name: apiclient.GetApigeeEnv(), SecurityProfileRevisionID: revision})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

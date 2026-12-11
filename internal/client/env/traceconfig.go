@@ -20,7 +20,6 @@ import (
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 type traceCfg struct {
@@ -52,15 +51,23 @@ func UpdateTraceConfig(exporter string, endpoint string, sampler string, sample_
 		return nil, fmt.Errorf("invalid sampler value. Must be OFF or PROBABILITY")
 	}
 
-	traceConfig := []string{}
-	traceConfig = append(traceConfig, "\"exporter\":\""+exporter+"\"")
+	cfg := struct {
+		Exporter       string         `json:"exporter"`
+		Endpoint       string         `json:"endpoint,omitempty"`
+		SamplingConfig samplingConfig `json:"sampling_config"`
+	}{
+		Exporter:       exporter,
+		SamplingConfig: samplingConfig{Sampler: sampler, SamplingRate: json.Number(sample_rate)},
+	}
 	if exporter == "JAEGER" {
-		traceConfig = append(traceConfig, "\"endpoint\":\""+endpoint+"\"")
+		cfg.Endpoint = endpoint
 	}
 
-	traceConfig = append(traceConfig, getSamplingConfig(sampler, sample_rate))
-
-	payload := "{" + strings.Join(traceConfig, ",") + "}"
+	payloadBytes, err := json.Marshal(cfg)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "traceConfig")
@@ -107,10 +114,9 @@ func DisableTraceConfig() (respBody []byte, err error) {
 	return respBody, err
 }
 
-func getSamplingConfig(sampler string, sample_rate string) (sampling_config string) {
-	sampling := []string{}
-	sampling = append(sampling, "\"sampler\":\""+sampler+"\"")
-	sampling = append(sampling, "\"sampling_rate\":"+sample_rate)
-	sampling_config = "\"sampling_config\":{" + strings.Join(sampling, ",") + "}"
-	return sampling_config
+// samplingConfig is the request-side sampling payload. The rate is a
+// json.Number so the caller's numeric string is emitted as a JSON number.
+type samplingConfig struct {
+	Sampler      string      `json:"sampler"`
+	SamplingRate json.Number `json:"sampling_rate"`
 }

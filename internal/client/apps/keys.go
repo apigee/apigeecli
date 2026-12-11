@@ -20,8 +20,16 @@ import (
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
+
+type keyPayload struct {
+	APIProducts    []string    `json:"apiProducts,omitempty"`
+	Scopes         []string    `json:"scopes,omitempty"`
+	Attributes     []attribute `json:"attributes,omitempty"`
+	ConsumerKey    string      `json:"consumerKey,omitempty"`
+	ConsumerSecret string      `json:"consumerSecret,omitempty"`
+	ExpiresInSecs  string      `json:"expiresInSeconds,omitempty"`
+}
 
 // CreateKey
 func CreateKey(developerEmail string, appID string, consumerKey string, consumerSecret string,
@@ -30,27 +38,22 @@ func CreateKey(developerEmail string, appID string, consumerKey string, consumer
 ) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	key := []string{}
-
-	key = append(key, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
-
-	if len(attrs) != 0 {
-		attributes := []string{}
-		for keyattr, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+keyattr+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		key = append(key, attributesStr)
+	key := keyPayload{
+		Scopes:         scopes,
+		ConsumerKey:    consumerKey,
+		ConsumerSecret: consumerSecret,
+		ExpiresInSecs:  expires,
 	}
 
-	key = append(key, "\"consumerKey\":\""+consumerKey+"\"")
-	key = append(key, "\"consumerSecret\":\""+consumerSecret+"\"")
-
-	if expires != "" {
-		key = append(key, "\"expiresInSeconds\":\""+expires+"\"")
+	for keyattr, value := range attrs {
+		key.Attributes = append(key.Attributes, attribute{Name: keyattr, Value: value})
 	}
 
-	payload := "{" + strings.Join(key, ",") + "}"
+	payloadBytes, err := json.Marshal(key)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", developerEmail, "apps", appID, "keys")
 
 	if len(apiProducts) > 0 {
@@ -118,52 +121,27 @@ func UpdateKey(developerEmail string, appID string, consumerKey string,
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	key := []string{}
-
-	if len(apiProducts) > 0 {
-		key = append(key, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
+	key := keyPayload{
+		APIProducts: apiProducts,
+		Scopes:      scopes,
+		ConsumerKey: consumerKey,
 	}
 
-	if len(scopes) > 0 {
-		key = append(key, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
+	for keyattr, value := range attrs {
+		key.Attributes = append(key.Attributes, attribute{Name: keyattr, Value: value})
 	}
 
-	if len(attrs) > 0 {
-		attributes := []string{}
-		for keyattr, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+keyattr+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		key = append(key, attributesStr)
+	payloadBytes, err := json.Marshal(key)
+	if err != nil {
+		return nil, err
 	}
-
-	key = append(key, "\"consumerKey\":\""+consumerKey+"\"")
-
-	payload := "{" + strings.Join(key, ",") + "}"
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", developerEmail, "apps", appID, "keys", consumerKey)
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PUT")
 
 	return respBody, err
 }
-
-/*func UpdateKeyProducts(developerEmail string, appID string, consumerKey string, apiProducts []string, scopes []string) (respBody []byte, err error) {
-	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
-
-	key := []string{}
-	key = append(key, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
-
-	if len(scopes) > 0 {
-		key = append(key, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
-	}
-
-	payload := "{" + strings.Join(key, ",") + "}"
-
-	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers", developerEmail, "apps", appID, "keys", consumerKey)
-	respBody, err = apiclient.HttpClient(u.String(), payload)
-
-	return respBody, err
-}*/
 
 func ManageKey(developerEmail string, appID string, consumerKey string, action string, product string) (respBody []byte, err error) {
 	if action != "revoke" && action != "approve" {

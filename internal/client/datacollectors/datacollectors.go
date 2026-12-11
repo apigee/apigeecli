@@ -21,7 +21,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"strings"
 )
 
 type dcollectors struct {
@@ -38,15 +37,15 @@ type datacollector struct {
 
 // Create
 func Create(name string, description string, collectorType string) (respBody []byte, err error) {
-	datacollector := []string{}
-
-	datacollector = append(datacollector, "\"name\":\""+name+"\"")
-	if description != "" {
-		datacollector = append(datacollector, "\"description\":\""+description+"\"")
+	payloadBytes, err := json.Marshal(struct {
+		Name        string `json:"name"`
+		Description string `json:"description,omitempty"`
+		Type        string `json:"type"`
+	}{Name: name, Description: description, Type: collectorType})
+	if err != nil {
+		return nil, err
 	}
-	datacollector = append(datacollector, "\"type\":\""+collectorType+"\"")
-
-	payload := "{" + strings.Join(datacollector, ",") + "}"
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "datacollectors")

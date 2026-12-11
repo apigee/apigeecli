@@ -15,171 +15,54 @@
 package apis
 
 import (
+	"internal/apiclient"
 	"internal/client/clienttest"
-	"os"
-	"path"
+	"net/http"
 	"testing"
 )
 
-// go test internal/client/apis
-
-const (
-	proxyName  = "test"
-	testFolder = "test"
-)
-
-var cliPath = os.Getenv("APIGEECLI_PATH")
-
-func TestCreateProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-
-	if _, err := CreateProxy(proxyName, path.Join(cliPath, testFolder, "test_proxy.zip")); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestFetchProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if err := FetchProxy(proxyName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-	os.Remove(proxyName + ".zip")
-}
-
-func TestGetProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := GetProxy(proxyName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := GetProxy(proxyName, -1); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestGetHighestProxyRevision(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := GetHighestProxyRevision(proxyName); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestGenerateDeployChangeReport(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := GenerateDeployChangeReport(proxyName, 1, false); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestDeployProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := DeployProxy(proxyName, 1, false, false, false, ""); err != nil {
-		t.Fatalf("%v", err)
-	}
-	Wait(proxyName, 1)
-}
-
-func TestListProxies(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := ListProxies(true); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
+const proxyName = "test"
 
 func TestListProxyDeployments(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
+	rec := newRecorder(200, `{"deployments":[]}`)
+	clienttest.SetupMockClient(t, rec)
 	if _, err := ListProxyDeployments(proxyName); err != nil {
-		t.Fatalf("%v", err)
+		t.Fatalf("error: %v", err)
+	}
+	got := rec.last()
+	if got.Method != http.MethodGet || got.Path != apisBasePath+"/test/deployments" {
+		t.Errorf("got %s %s", got.Method, got.Path)
+	}
+}
+
+func TestListProxyDeploymentsError(t *testing.T) {
+	clienttest.SetupMockClient(t, newRecorder(500, `{"error":{"code":500,"message":"boom"}}`))
+	if _, err := ListProxyDeployments(proxyName); err == nil {
+		t.Error("expected error on 500")
 	}
 }
 
 func TestListProxyRevisionDeployments(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
+	rec := newRecorder(200, `{"deployments":[]}`)
+	clienttest.SetupMockClient(t, rec)
 	if _, err := ListProxyRevisionDeployments(proxyName, 1); err != nil {
-		t.Fatalf("%v", err)
+		t.Fatalf("error: %v", err)
+	}
+	got := rec.last()
+	want := "/v1/organizations/test-org/environments/test-env/apis/test/revisions/1/deployments"
+	if got.Method != http.MethodGet || got.Path != want {
+		t.Errorf("got %s %s, want GET %s", got.Method, got.Path, want)
 	}
 }
 
-func TestGenerateUndeployChangeReport(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+func TestListProxyRevisionDeploymentsNoEnv(t *testing.T) {
+	rec := newRecorder(200, `{}`)
+	clienttest.SetupMockClient(t, rec)
+	apiclient.SetApigeeEnv("")
+	if _, err := ListProxyRevisionDeployments(proxyName, 1); err == nil {
+		t.Error("expected env error")
 	}
-	// ignore the test result because of issue 393
-	GenerateUndeployChangeReport(proxyName, 1)
-}
-
-func TestUndeployProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := UndeployProxy(proxyName, 1, false); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestUpdate(t *testing.T) {
-	labels := map[string]string{
-		"label1": "value1",
-		"label2": "value2",
-	}
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Update(proxyName, labels); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-// TODO: CleanProxy, ExportProxies
-
-func TestDeleteProxyRevision(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := CreateProxy(proxyName, ""); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := DeleteProxyRevision(proxyName, 2); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestDeleteProxy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := DeleteProxy(proxyName); err != nil {
-		t.Fatalf("%v", err)
+	if rec.count() != 0 {
+		t.Errorf("no requests expected, got %d", rec.count())
 	}
 }
