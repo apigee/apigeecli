@@ -20,16 +20,19 @@ import (
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 const interval = 10
 
 // Attach
 func Attach(name string, environment string) (respBody []byte, err error) {
-	envgroup := []string{}
-	envgroup = append(envgroup, "\"environment\":\""+environment+"\"")
-	payload := "{" + strings.Join(envgroup, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Environment string `json:"environment"`
+	}{Environment: environment})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "instances", name, "attachments")

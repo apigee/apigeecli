@@ -28,7 +28,11 @@ func TestInit(t *testing.T) {
 }
 
 func TestHttpGet(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
 	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	_, err := HttpClient("https://httpbin.org/get")
 	if err != nil {
 		t.Fatal(err)
@@ -36,6 +40,11 @@ func TestHttpGet(t *testing.T) {
 }
 
 func TestHttpPost(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
+	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	payload := "test"
 	_, err := HttpClient("https://httpbin.org/post", payload)
 	if err != nil {
@@ -44,6 +53,11 @@ func TestHttpPost(t *testing.T) {
 }
 
 func TestHttpDelete(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
+	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	_, err := HttpClient("https://httpbin.org/delete", "", "DELETE")
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +65,11 @@ func TestHttpDelete(t *testing.T) {
 }
 
 func TestHttpInvalidParam(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
+	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	_, err := HttpClient("https://httpbin.org/delete", "", "DELTE")
 	if err == nil {
 		t.Fatal(err)
@@ -58,6 +77,11 @@ func TestHttpInvalidParam(t *testing.T) {
 }
 
 func TestHttpInvalidNumberOfParams(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
+	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	_, err := HttpClient("https://httpbin.org/delete", "", "DELETE", "SOMETHING ELSE")
 	if err == nil {
 		t.Fatal(err)
@@ -65,8 +89,12 @@ func TestHttpInvalidNumberOfParams(t *testing.T) {
 }
 
 func TestDownloadResource(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
 	// download 1000 bytes
 	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	err := DownloadResource("https://httpbin.org/stream-bytes/1000", "test", ".zip", false)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +102,11 @@ func TestDownloadResource(t *testing.T) {
 }
 
 func TestWriteJSONArrayToFile(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test in short mode")
+	}
 	clilog.Init(true, true, false, false)
+	NewApigeeClient(ApigeeClientOptions{})
 	entityPayloadList := []byte{'g', 'o', 'l', 'a', 'n', 'g'}
 	err := WriteByteArrayToFile("test.json", false, entityPayloadList)
 	if err != nil {

@@ -80,37 +80,45 @@ func Test(id string, displayName string, targetType string, projectID string,
 		gcsPath, datasetName, tablePrefix, TEST)
 }
 
+// dsConfig is the request-side datastoreConfig payload.
+type dsConfig struct {
+	ProjectID   string `json:"projectId"`
+	BucketName  string `json:"bucketName,omitempty"`
+	Path        string `json:"path,omitempty"`
+	DatasetName string `json:"datasetName,omitempty"`
+	TablePrefix string `json:"tablePrefix,omitempty"`
+}
+
 func createOrTestorUpdate(id string, displayName string, targetType string, projectID string,
 	bucketName string, gcsPath string, datasetName string,
 	tablePrefix string, action Action,
 ) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	ds := []string{}
-
-	ds = append(ds, "\"displayName\":"+"\""+displayName+"\"")
-	ds = append(ds, "\"targetType\":"+"\""+targetType+"\"")
-
-	dsc := []string{}
-	dsc = append(dsc, "\"projectId\":"+"\""+projectID+"\"")
+	dsc := dsConfig{ProjectID: projectID}
 	if targetType == "gcs" {
 		if bucketName == "" || gcsPath == "" {
 			return nil, fmt.Errorf("bucketName and path are mandatory parameters")
 		}
-		dsc = append(dsc, "\"bucketName\":"+"\""+bucketName+"\"")
-		dsc = append(dsc, "\"path\":"+"\""+gcsPath+"\"")
+		dsc.BucketName = bucketName
+		dsc.Path = gcsPath
 	} else if targetType == "bigquery" {
 		if datasetName == "" || tablePrefix == "" {
 			return nil, fmt.Errorf("datasetName and tablePrefix are mandatory parameters")
 		}
-		dsc = append(dsc, "\"datasetName\":"+"\""+datasetName+"\"")
-		dsc = append(dsc, "\"tablePrefix\":"+"\""+tablePrefix+"\"")
+		dsc.DatasetName = datasetName
+		dsc.TablePrefix = tablePrefix
 	}
 
-	dataConfig := "{" + strings.Join(dsc, ",") + "}"
-	ds = append(ds, "\"datastoreConfig\":"+dataConfig)
-
-	payload := "{" + strings.Join(ds, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		DisplayName     string   `json:"displayName"`
+		TargetType      string   `json:"targetType"`
+		DatastoreConfig dsConfig `json:"datastoreConfig"`
+	}{DisplayName: displayName, TargetType: targetType, DatastoreConfig: dsc})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	if action == CREATE {
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "analytics", "datastores")

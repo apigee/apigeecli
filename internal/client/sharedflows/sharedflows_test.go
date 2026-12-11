@@ -16,131 +16,38 @@ package sharedflows
 
 import (
 	"internal/client/clienttest"
-	"os"
-	"path"
+	"net/http"
 	"testing"
 )
 
-const (
-	sfName     = "test-sf"
-	testFolder = "test"
-)
-
-var cliPath = os.Getenv("APIGEECLI_PATH")
-
-func TestCreate(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Create(sfName, path.Join(cliPath, testFolder, "test_flow.zip")); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestGet(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Get(sfName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Get(sfName, -1); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestGetHighestSfRevision(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := GetHighestSfRevision(sfName); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestList(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := List(true); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestDeploy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Deploy(sfName, 1, false, ""); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
 func TestListDeployments(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+	rec := newRecorder(200, `{"deployments":[]}`)
+	clienttest.SetupMockClient(t, rec)
+	if _, err := ListDeployments("my-sf"); err != nil {
+		t.Fatalf("error: %v", err)
 	}
-
-	if _, err := ListDeployments(sfName); err != nil {
-		t.Fatalf("%v", err)
+	got := rec.last()
+	if got.Method != http.MethodGet || got.Path != sfBasePath+"/my-sf/deployments" {
+		t.Errorf("got %s %s", got.Method, got.Path)
 	}
 }
 
 func TestListRevisionDeployments(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+	rec := newRecorder(200, `{"deployments":[]}`)
+	clienttest.SetupMockClient(t, rec)
+	if _, err := ListRevisionDeployments("my-sf", 2); err != nil {
+		t.Fatalf("error: %v", err)
 	}
-
-	if _, err := ListRevisionDeployments(sfName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestListEnvDeployments(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-
-	if _, err := ListEnvDeployments(); err != nil {
-		t.Fatalf("%v", err)
+	got := rec.last()
+	if got.Method != http.MethodGet || got.Path != sfEnvPath+"/sharedflows/my-sf/revisions/2/deployments" {
+		t.Errorf("got %s %s", got.Method, got.Path)
 	}
 }
 
-func TestUndeploy(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Undeploy(sfName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-}
-
-func TestFetch(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if err := Fetch(sfName, 1); err != nil {
-		t.Fatalf("%v", err)
-	}
-	os.Remove(sfName + ".zip")
-}
-
-func TestDelete(t *testing.T) {
-	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
-		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
-	}
-	if _, err := Delete(sfName, 1); err != nil {
-		t.Fatalf("%v", err)
+func TestListDeploymentsError(t *testing.T) {
+	rec := newRecorder(500, errorBody)
+	clienttest.SetupMockClient(t, rec)
+	if _, err := ListDeployments("my-sf"); err == nil {
+		t.Error("expected error on 500")
 	}
 }

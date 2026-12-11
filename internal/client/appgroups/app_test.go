@@ -35,7 +35,7 @@ func TestCreateApp(t *testing.T) {
 	}
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	createProduct(t)
@@ -50,7 +50,7 @@ func TestCreateApp(t *testing.T) {
 func TestGetApp(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := GetApp(name, appName); err != nil {
 		t.Fatalf("%v", err)
@@ -60,7 +60,7 @@ func TestGetApp(t *testing.T) {
 func TestListApps(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := ListApps(name, -1, ""); err != nil {
 		t.Fatalf("%v", err)
@@ -70,7 +70,7 @@ func TestListApps(t *testing.T) {
 func TestManageApp(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := ManageApp(name, appName, "approve"); err != nil {
 		t.Fatalf("%v", err)
@@ -87,7 +87,7 @@ func TestUpdateApp(t *testing.T) {
 	}
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	if _, err := UpdateApp(name, appName, expires, callback, apiProducts, scopes, attrs); err != nil {
@@ -98,7 +98,7 @@ func TestUpdateApp(t *testing.T) {
 func TestExportApps(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := ExportApps(name); err != nil {
 		t.Fatalf("%v", err)
@@ -108,7 +108,7 @@ func TestExportApps(t *testing.T) {
 func TestDeleteApp(t *testing.T) {
 	if err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD); err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := DeleteApp(name, appName); err != nil {
 		t.Fatalf("%v", err)

@@ -15,40 +15,43 @@
 package appgroups
 
 import (
+	"encoding/json"
 	"fmt"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 // CreateKey
 func CreateKey(name string, appName string, consumerKey string, consumerSecret string, expiresInSeconds string, apiProducts []string, scopes []string, attrs map[string]string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	key := []string{}
+	if scopes == nil {
+		scopes = []string{}
+	}
 
-	key = append(key, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
-
-	if len(attrs) != 0 {
-		attributes := []string{}
-		for keyattr, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+keyattr+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		key = append(key, attributesStr)
+	keyReq := struct {
+		Scopes           []string           `json:"scopes"`
+		Attributes       []payloadAttribute `json:"attributes,omitempty"`
+		ConsumerKey      string             `json:"consumerKey,omitempty"`
+		ConsumerSecret   string             `json:"consumerSecret,omitempty"`
+		ExpiresInSeconds string             `json:"expiresInSeconds,omitempty"`
+	}{
+		Scopes:           scopes,
+		Attributes:       toPayloadAttributes(attrs),
+		ExpiresInSeconds: expiresInSeconds,
 	}
 
 	if consumerKey != "" {
-		key = append(key, "\"consumerKey\":\""+consumerKey+"\"")
-		key = append(key, "\"consumerSecret\":\""+consumerSecret+"\"")
+		keyReq.ConsumerKey = consumerKey
+		keyReq.ConsumerSecret = consumerSecret
 	}
 
-	if expiresInSeconds != "" {
-		key = append(key, "\"expiresInSeconds\":\""+expiresInSeconds+"\"")
+	payloadBytes, err := json.Marshal(keyReq)
+	if err != nil {
+		return nil, err
 	}
-
-	payload := "{" + strings.Join(key, ",") + "}"
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "appgroups", name, "apps", appName, "keys")
 
@@ -106,10 +109,16 @@ func ManageKey(name string, appName string, consumerKey string, action string) (
 func UpdateKeyProducts(name string, appName string, consumerKey string, apiProducts []string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	key := []string{}
-	key = append(key, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
-
-	payload := "{" + strings.Join(key, ",") + "}"
+	if apiProducts == nil {
+		apiProducts = []string{}
+	}
+	payloadBytes, err := json.Marshal(struct {
+		APIProducts []string `json:"apiProducts"`
+	}{APIProducts: apiProducts})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "appgroups", name, "apps", appName, "keys", consumerKey)
 	respBody, err = apiclient.HttpClient(u.String(), payload)

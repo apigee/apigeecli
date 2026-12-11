@@ -127,36 +127,26 @@ func UpdateApp(name string, appName string, expires string, callback string, api
 
 func createOrUpdate(name string, appName string, expires string, callback string, apiProducts []string, scopes []string, attrs map[string]string, action Action) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
-	app := []string{}
 
-	app = append(app, "\"name\":\""+appName+"\"")
-
-	if len(apiProducts) > 0 {
-		app = append(app, "\"apiProducts\":[\""+getArrayStr(apiProducts)+"\"]")
+	payloadBytes, err := json.Marshal(struct {
+		Name         string             `json:"name"`
+		APIProducts  []string           `json:"apiProducts,omitempty"`
+		CallbackURL  string             `json:"callbackUrl,omitempty"`
+		KeyExpiresIn string             `json:"keyExpiresIn,omitempty"`
+		Scopes       []string           `json:"scopes,omitempty"`
+		Attributes   []payloadAttribute `json:"attributes,omitempty"`
+	}{
+		Name:         appName,
+		APIProducts:  apiProducts,
+		CallbackURL:  callback,
+		KeyExpiresIn: expires,
+		Scopes:       scopes,
+		Attributes:   toPayloadAttributes(attrs),
+	})
+	if err != nil {
+		return nil, err
 	}
-
-	if callback != "" {
-		app = append(app, "\"callbackUrl\":\""+callback+"\"")
-	}
-
-	if expires != "" {
-		app = append(app, "\"keyExpiresIn\":\""+expires+"\"")
-	}
-
-	if len(scopes) > 0 {
-		app = append(app, "\"scopes\":[\""+getArrayStr(scopes)+"\"]")
-	}
-
-	if len(attrs) != 0 {
-		attributes := []string{}
-		for key, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+key+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		app = append(app, attributesStr)
-	}
-
-	payload := "{" + strings.Join(app, ",") + "}"
+	payload := string(payloadBytes)
 
 	if action == CREATE {
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "appgroups", name, "apps")

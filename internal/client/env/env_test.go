@@ -26,7 +26,7 @@ func TestCreate(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	env := apiclient.GetApigeeEnv()
@@ -43,7 +43,7 @@ func TestGet(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := apiclient.GetApigeeEnv()
 	apiclient.SetApigeeEnv(name)
@@ -62,7 +62,7 @@ func TestList(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	if _, err := List(); err != nil {
@@ -74,7 +74,7 @@ func TestDeployments(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 
 	if _, err := GetDeployments(false); err != nil {
@@ -92,7 +92,7 @@ func TestSetProperty(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := apiclient.GetApigeeEnv()
 	apiclient.SetApigeeEnv(name)
@@ -106,7 +106,7 @@ func TestClearEnvProperties(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := apiclient.GetApigeeEnv()
 	apiclient.SetApigeeEnv(name)
@@ -120,7 +120,7 @@ func TestExport(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	if _, err := Export(); err != nil {
 		t.Fatalf("%v", err)
@@ -131,7 +131,7 @@ func TestDelete(t *testing.T) {
 	err := clienttest.TestSetup(clienttest.ENV_NOT_REQD,
 		clienttest.SITEID_NOT_REQD, clienttest.CLIPATH_NOT_REQD)
 	if err != nil {
-		t.Fatalf("%v", err)
+		t.Skip("skipping integration test:", err)
 	}
 	env := apiclient.GetApigeeEnv()
 	apiclient.SetApigeeEnv(name)

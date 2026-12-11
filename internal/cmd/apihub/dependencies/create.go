@@ -45,17 +45,17 @@ var CrtCmd = &cobra.Command{
 			return fmt.Errorf("supplier-ext-api-res-name and supplier-op-res-name cannot be used together")
 		}
 
-		if ok, err := regexp.MatchString(opPattern, consumerOperationResourceName); err != nil || !ok {
+		if ok, err := regexp.MatchString(opPattern, consumerOperationResourceName); consumerOperationResourceName != "" && (err != nil || !ok) {
 			return fmt.Errorf("invalid pattern for consumer-op-res-name: %v", err)
 		}
-		if ok, err := regexp.MatchString(extApiPattern, consumerExternalApiResouceName); err != nil || !ok {
+		if ok, err := regexp.MatchString(extApiPattern, consumerExternalApiResouceName); consumerExternalApiResouceName != "" && (err != nil || !ok) {
 			return fmt.Errorf("invalid pattern for consumer-ext-api-res-name: %v", err)
 		}
 
-		if ok, err := regexp.MatchString(opPattern, supplierOperationResourceName); err != nil || !ok {
+		if ok, err := regexp.MatchString(opPattern, supplierOperationResourceName); supplierOperationResourceName != "" && (err != nil || !ok) {
 			return fmt.Errorf("invalid pattern for supplier-op-res-name: %v", err)
 		}
-		if ok, err := regexp.MatchString(extApiPattern, supplierExternalApiResourceName); err != nil || !ok {
+		if ok, err := regexp.MatchString(extApiPattern, supplierExternalApiResourceName); supplierExternalApiResourceName != "" && (err != nil || !ok) {
 			return fmt.Errorf("invalid pattern for supplier-ext-api-res-name: %v", err)
 		}
 

@@ -55,7 +55,13 @@ func Create(name string, proxy string, space string) (respBody []byte, err error
 	}
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "sharedflows")
-	proxyName := "{\"name\":\"" + name + "\"}"
+	payloadBytes, err := json.Marshal(struct {
+		Name string `json:"name"`
+	}{Name: name})
+	if err != nil {
+		return nil, err
+	}
+	proxyName := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), proxyName)
 	return respBody, err
 }

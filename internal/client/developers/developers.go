@@ -55,27 +55,40 @@ type Attribute struct {
 	Value string `json:"value,omitempty"`
 }
 
+// createDeveloperRequest is the payload for creating a developer. Fields are
+// always emitted (no omitempty) to match the API's expected request shape.
+type createDeveloperRequest struct {
+	EMail      string                     `json:"email"`
+	FirstName  string                     `json:"firstName"`
+	LastName   string                     `json:"lastName"`
+	Username   string                     `json:"userName"`
+	Attributes []createDeveloperAttribute `json:"attributes,omitempty"`
+}
+
+type createDeveloperAttribute struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
 // Create
 func Create(email string, firstName string, lastName string, username string, attrs map[string]string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	developer := []string{}
-
-	developer = append(developer, "\"email\":\""+email+"\"")
-	developer = append(developer, "\"firstName\":\""+firstName+"\"")
-	developer = append(developer, "\"lastName\":\""+lastName+"\"")
-	developer = append(developer, "\"userName\":\""+username+"\"")
-
-	if len(attrs) != 0 {
-		attributes := []string{}
-		for key, value := range attrs {
-			attributes = append(attributes, "{\"name\":\""+key+"\",\"value\":\""+value+"\"}")
-		}
-		attributesStr := "\"attributes\":[" + strings.Join(attributes, ",") + "]"
-		developer = append(developer, attributesStr)
+	dev := createDeveloperRequest{
+		EMail:     email,
+		FirstName: firstName,
+		LastName:  lastName,
+		Username:  username,
+	}
+	for key, value := range attrs {
+		dev.Attributes = append(dev.Attributes, createDeveloperAttribute{Name: key, Value: value})
 	}
 
-	payload := "{" + strings.Join(developer, ",") + "}"
+	payloadBytes, err := json.Marshal(dev)
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "developers")
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
@@ -248,7 +261,7 @@ func Export() (respBody []byte, err error) {
 		}
 		//Fix for #694
 		if len(d.Developer) == 1 && startKey == "" {
-			devs.Developer = append(d.Developer)
+			devs.Developer = append(devs.Developer, d.Developer...)
 			break
 		} else if len(d.Developer) > 1 {
 			devs.Developer = append(devs.Developer, d.Developer...)

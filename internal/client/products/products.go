@@ -60,8 +60,8 @@ type APIProduct struct {
 	Space                 string                 `json:"space,omitempty"`
 	LlmQuota              string                 `json:"llmQuota,omitempty"`
 	LlmQuotaInterval      string                 `json:"llmQuotaInterval,omitempty"`
-	LlmQuotaTimeUnit	  string				 `json:"llmQuotaTimeUnit,omitempty"`
-	LlmOperationGroup	  *LlmOperationGroup	 `json:"llmOperationGroup,omitempty"`
+	LlmQuotaTimeUnit      string                 `json:"llmQuotaTimeUnit,omitempty"`
+	LlmOperationGroup     *LlmOperationGroup     `json:"llmOperationGroup,omitempty"`
 }
 
 type OperationGroup struct {
@@ -75,11 +75,11 @@ type GraphqlOperationGroup struct {
 }
 
 type GrpcOperationGroup struct {
-	OperationConfigs    []grpcOperationConfig `json:"operationConfigs,omitempty"`
+	OperationConfigs []grpcOperationConfig `json:"operationConfigs,omitempty"`
 }
 
 type LlmOperationGroup struct {
-	OperationConfigs    []llmOperationConfig  `json:"operationConfigs,omitempty"`
+	OperationConfigs []llmOperationConfig `json:"operationConfigs,omitempty"`
 }
 
 type operationConfig struct {
@@ -105,10 +105,10 @@ type grpcOperationConfig struct {
 }
 
 type llmOperationConfig struct {
-	APISource  string             `json:"apiSource,omitempty"`
-	Operations []llmOperation 	  `json:"llmOperations,omitempty"`
-	Quota      *quota             `json:"llmTokenQuota,omitempty"`
-	Attributes []Attribute        `json:"attributes,omitempty"`
+	APISource  string         `json:"apiSource,omitempty"`
+	Operations []llmOperation `json:"llmOperations,omitempty"`
+	Quota      *quota         `json:"llmTokenQuota,omitempty"`
+	Attributes []Attribute    `json:"attributes,omitempty"`
 }
 
 type operation struct {
@@ -124,7 +124,7 @@ type graphQLoperation struct {
 type llmOperation struct {
 	Resource string   `json:"resource,omitempty"`
 	Methods  []string `json:"methods,omitempty"`
-	Model	 string   `json:"model,omitempty"`
+	Model    string   `json:"model,omitempty"`
 }
 
 type quota struct {
@@ -215,7 +215,14 @@ func upsert(p APIProduct, a Action) (respBody []byte, err error) {
 func UpdateAttribute(name string, key string, value string) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "apiproducts", name, "attributes", key)
-	payload := "{ \"name\":\"" + key + "\",\"value\":\"" + value + "\"}"
+	payloadBytes, err := json.Marshal(struct {
+		Name  string `json:"name"`
+		Value string `json:"value"`
+	}{Name: key, Value: value})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

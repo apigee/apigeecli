@@ -106,10 +106,24 @@ func UpdateEntry(proxyName string, mapName string, keyName string, value string,
 }
 
 func getKVPayload(keyName string, value string, stringyfied bool) (payload string, err error) {
+	entry := struct {
+		Name  string `json:"name"`
+		Value any    `json:"value"`
+	}{Name: keyName}
 	if stringyfied {
-		return fmt.Sprintf("{\"name\":\"%s\",\"value\":%s}", keyName, value), nil
+		// value is already a JSON document; embed it as-is
+		if !json.Valid([]byte(value)) {
+			return "", fmt.Errorf("value for key %s is not valid JSON", keyName)
+		}
+		entry.Value = json.RawMessage(value)
+	} else {
+		entry.Value = value
 	}
-	return fmt.Sprintf("{\"name\":\"%s\",\"value\":\"%s\"}", keyName, value), nil
+	payloadBytes, err := json.Marshal(entry)
+	if err != nil {
+		return "", err
+	}
+	return string(payloadBytes), nil
 }
 
 func upsertEntry(proxyName string, mapName string, keyName string, value string, stringyfied bool) (respBody []byte, err error) {

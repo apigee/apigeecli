@@ -15,17 +15,24 @@
 package apis
 
 import (
+	"encoding/json"
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strconv"
 )
 
 // CreateProxyKVM
 func CreateProxyKVM(proxyName string, name string, encrypted bool) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "apis", proxyName, "keyvaluemaps")
-	payload := "{\"name\":\"" + name + "\", \"encrypted\": \"" + strconv.FormatBool(encrypted) + "\"}"
+	payloadBytes, err := json.Marshal(struct {
+		Name      string `json:"name"`
+		Encrypted bool   `json:"encrypted"`
+	}{Name: name, Encrypted: encrypted})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

@@ -15,6 +15,7 @@
 package spaces
 
 import (
+	"encoding/json"
 	"fmt"
 	"internal/apiclient"
 	"net/url"
@@ -54,7 +55,13 @@ func TestIAM(space string, resource string, verb string) (respBody []byte, err e
 	permission := "apigee." + resource + "." + verb
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "spaces", space+":testIamPermissions")
-	payload := "{\"permissions\":[\"" + permission + "\"]}"
+	payloadBytes, err := json.Marshal(struct {
+		Permissions []string `json:"permissions"`
+	}{Permissions: []string{permission}})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }

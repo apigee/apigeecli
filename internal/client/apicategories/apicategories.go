@@ -46,12 +46,23 @@ type data struct {
 	UpdateTime string `json:"updateTime,omitempty"`
 }
 
+func categoryPayload(siteid string, name string) (string, error) {
+	payloadBytes, err := json.Marshal(struct {
+		SiteID string `json:"siteId"`
+		Name   string `json:"name"`
+	}{SiteID: siteid, Name: name})
+	if err != nil {
+		return "", err
+	}
+	return string(payloadBytes), nil
+}
+
 // Create
 func Create(siteid string, name string) (respBody []byte, err error) {
-	apicategories := []string{}
-	apicategories = append(apicategories, "\"siteId\":"+"\""+siteid+"\"")
-	apicategories = append(apicategories, "\"name\":"+"\""+name+"\"")
-	payload := "{" + strings.Join(apicategories, ",") + "}"
+	payload, err := categoryPayload(siteid, name)
+	if err != nil {
+		return nil, err
+	}
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "sites", siteid, "apicategories")
 	respBody, err = apiclient.HttpClient(u.String(), payload)
@@ -84,10 +95,10 @@ func Delete(siteid string, id string) (respBody []byte, err error) {
 
 // Update
 func Update(siteid string, name string) (respBody []byte, err error) {
-	apicategories := []string{}
-	apicategories = append(apicategories, "\"siteId\":"+"\""+siteid+"\"")
-	apicategories = append(apicategories, "\"name\":"+"\""+name+"\"")
-	payload := "{" + strings.Join(apicategories, ",") + "}"
+	payload, err := categoryPayload(siteid, name)
+	if err != nil {
+		return nil, err
+	}
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "sites", siteid, "apicategories")
 	respBody, err = apiclient.HttpClient(u.String(), payload, "PATCH")

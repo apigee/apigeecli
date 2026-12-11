@@ -19,32 +19,27 @@ import (
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 // Create
 func Create(name string, location string, diskEncryptionKeyName string, ipRange string, consumerAcceptList []string) (respBody []byte, err error) {
-	instance := []string{}
-
-	instance = append(instance, "\"name\":\""+name+"\"")
-	instance = append(instance, "\"location\":\""+location+"\"")
-
-	if ipRange != "" {
-		instance = append(instance, "\"ipRange\":\""+ipRange+"\"")
+	payloadBytes, err := json.Marshal(struct {
+		Name                  string   `json:"name"`
+		Location              string   `json:"location"`
+		IPRange               string   `json:"ipRange,omitempty"`
+		DiskEncryptionKeyName string   `json:"diskEncryptionKeyName,omitempty"`
+		ConsumerAcceptList    []string `json:"consumerAcceptList,omitempty"`
+	}{
+		Name:                  name,
+		Location:              location,
+		IPRange:               ipRange,
+		DiskEncryptionKeyName: diskEncryptionKeyName,
+		ConsumerAcceptList:    consumerAcceptList,
+	})
+	if err != nil {
+		return nil, err
 	}
-
-	if diskEncryptionKeyName != "" {
-		instance = append(instance, "\"diskEncryptionKeyName\":\""+diskEncryptionKeyName+"\"")
-	}
-
-	if len(consumerAcceptList) > 0 {
-		builder := new(strings.Builder)
-		json.NewEncoder(builder).Encode(consumerAcceptList)
-		consumerAcceptListJson := "\"consumerAcceptList\":" + builder.String()
-		instance = append(instance, consumerAcceptListJson)
-	}
-
-	payload := "{" + strings.Join(instance, ",") + "}"
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "instances")
@@ -78,22 +73,22 @@ func List() (respBody []byte, err error) {
 
 // Update
 func Update(name string, consumerAcceptList []string) (respBody []byte, err error) {
-	instance := []string{}
-
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "instances", name)
 
 	if len(consumerAcceptList) > 0 {
-		builder := new(strings.Builder)
-		json.NewEncoder(builder).Encode(consumerAcceptList)
-		consumerAcceptListJson := "\"consumerAcceptList\":" + builder.String()
-		instance = append(instance, consumerAcceptListJson)
-
 		q := u.Query()
 		q.Set("updateMask", "consumerAcceptList")
 
-		payload := "{" + strings.Join(instance, ",") + "}"
+		payloadBytes, err := json.Marshal(struct {
+			ConsumerAcceptList []string `json:"consumerAcceptList"`
+		}{ConsumerAcceptList: consumerAcceptList})
+		if err != nil {
+			return nil, err
+		}
+		payload := string(payloadBytes)
 		respBody, err = apiclient.HttpClient(u.String(), payload, "PATCH")
+		return respBody, err
 	}
 	return respBody, err
 }

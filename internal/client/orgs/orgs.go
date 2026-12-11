@@ -21,7 +21,6 @@ import (
 	"internal/clilog"
 	"net/url"
 	"path"
-	"strings"
 )
 
 var analyticsRegions = [...]string{
@@ -107,47 +106,49 @@ func Create(description string, analyticsRegion string, authorizedNetwork string
 	q.Set("parent", "projects/"+apiclient.GetProjectID())
 	u.RawQuery = q.Encode()
 
-	orgPayload := []string{}
-	orgPayload = append(orgPayload, "\"name\":\""+apiclient.GetApigeeOrg()+"\"")
-	orgPayload = append(orgPayload, "\"analyticsRegion\":\""+analyticsRegion+"\"")
-	orgPayload = append(orgPayload, "\"runtimeType\":\""+runtimeType+"\"")
-	if description != "" {
-		orgPayload = append(orgPayload, "\"description\":\""+description+"\"")
+	type createOrgRequest struct {
+		Name                             string  `json:"name"`
+		AnalyticsRegion                  string  `json:"analyticsRegion"`
+		RuntimeType                      string  `json:"runtimeType"`
+		Description                      string  `json:"description,omitempty"`
+		PortalDisabled                   bool    `json:"portalDisabled,omitempty"`
+		DisableVpcPeering                *bool   `json:"disableVpcPeering,omitempty"`
+		AuthorizedNetwork                string  `json:"authorizedNetwork,omitempty"`
+		RuntimeDatabaseEncryptionKeyName *string `json:"runtimeDatabaseEncryptionKeyName,omitempty"`
+		ApiConsumerDataEncryptionKeyName string  `json:"apiConsumerDataEncryptionKeyName,omitempty"`
+		ControlPlaneEncryptionKeyName    string  `json:"controlPlaneEncryptionKeyName,omitempty"`
+		ApiConsumerDataLocation          string  `json:"apiConsumerDataLocation,omitempty"`
+		BillingType                      string  `json:"billingType,omitempty"`
 	}
-	if portalDisabled {
-		orgPayload = append(orgPayload, "\"portalDisabled\": true")
+
+	orgPayload := createOrgRequest{
+		Name:            apiclient.GetApigeeOrg(),
+		AnalyticsRegion: analyticsRegion,
+		RuntimeType:     runtimeType,
+		Description:     description,
+		PortalDisabled:  portalDisabled,
+		BillingType:     billingType,
 	}
 
 	if runtimeType == "CLOUD" {
-		if disableVpcPeering {
-			orgPayload = append(orgPayload, "\"disableVpcPeering\": true")
-		} else if !disableVpcPeering && authorizedNetwork == "" {
+		if !disableVpcPeering && authorizedNetwork == "" {
 			return nil, fmt.Errorf("authorizedNetwork must be passed when VPC Peering is disabled")
-		} else {
-			orgPayload = append(orgPayload, "\"disableVpcPeering\": false")
-			orgPayload = append(orgPayload, "\"authorizedNetwork\":\""+authorizedNetwork+"\"")
 		}
-		orgPayload = append(orgPayload, "\"runtimeDatabaseEncryptionKeyName\":\""+
-			runtimeDatabaseEncryptionKeyName+"\"")
-		if apiConsumerDataEncryptionKeyName != "" {
-			orgPayload = append(orgPayload, "\"apiConsumerDataEncryptionKeyName\":\""+
-				apiConsumerDataEncryptionKeyName+"\"")
+		orgPayload.DisableVpcPeering = &disableVpcPeering
+		if !disableVpcPeering {
+			orgPayload.AuthorizedNetwork = authorizedNetwork
 		}
-		if controlPlaneEncryptionKeyName != "" {
-			orgPayload = append(orgPayload, "\"controlPlaneEncryptionKeyName\":\""+
-				controlPlaneEncryptionKeyName+"\"")
-		}
-		if apiConsumerDataLocation != "" {
-			orgPayload = append(orgPayload, "\"apiConsumerDataLocation\":\""+
-				apiConsumerDataLocation+"\"")
-		}
+		orgPayload.RuntimeDatabaseEncryptionKeyName = &runtimeDatabaseEncryptionKeyName
+		orgPayload.ApiConsumerDataEncryptionKeyName = apiConsumerDataEncryptionKeyName
+		orgPayload.ControlPlaneEncryptionKeyName = controlPlaneEncryptionKeyName
+		orgPayload.ApiConsumerDataLocation = apiConsumerDataLocation
 	}
 
-	if billingType != "" {
-		orgPayload = append(orgPayload, "\"billingType\":\""+billingType+"\"")
+	payloadBytes, err := json.Marshal(orgPayload)
+	if err != nil {
+		return nil, err
 	}
-
-	payload := "{" + strings.Join(orgPayload, ",") + "}"
+	payload := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), payload)
 	return respBody, err
 }
@@ -272,11 +273,14 @@ func GetAllDeployments() (respBody []byte, err error) {
 		return nil, err
 	}
 
-	deployments := []string{}
-
-	deployments = append(deployments, "\"proxies\":"+string(proxiesResponse))
-	deployments = append(deployments, "\"sharedFlows\":"+string(sharedFlowsResponse))
-	payload := "{" + strings.Join(deployments, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Proxies     json.RawMessage `json:"proxies"`
+		SharedFlows json.RawMessage `json:"sharedFlows"`
+	}{Proxies: proxiesResponse, SharedFlows: sharedFlowsResponse})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	apiclient.ClientPrintHttpResponse.Set(apiclient.GetCmdPrintHttpResponseSetting())
 	err = apiclient.PrettyPrint("json", []byte(payload))
@@ -388,37 +392,51 @@ func SetAddons(advancedApiOpsConfig bool, integrationConfig bool, monetizationCo
 
 	apiclient.ClientPrintHttpResponse.Set(apiclient.GetCmdPrintHttpResponseSetting())
 
-	addonPayload := []string{}
-
 	if !advancedApiOpsConfig && !integrationConfig && !monetizationConfig && !apiSecurityConfig {
 		return nil, fmt.Errorf("At least one addon must be enabled")
 	}
 
+	type addonsRequest struct {
+		AdvancedApiOpsConfig      *addon `json:"advancedApiOpsConfig,omitempty"`
+		IntegrationConfig         *addon `json:"integrationConfig,omitempty"`
+		MonetizationConfig        *addon `json:"monetizationConfig,omitempty"`
+		ConnectorsPlatformConfig  *addon `json:"connectorsPlatformConfig,omitempty"`
+		AdvancedApiSecurityConfig *addon `json:"apiSecurityConfig,omitempty"`
+		AnalyticsConfig           *addon `json:"analyticsConfig,omitempty"`
+	}
+
+	addons := addonsRequest{}
 	if advancedApiOpsConfig || org.AddOnsConfig.AdvancedApiOpsConfig.Enabled {
-		addonPayload = append(addonPayload, "\"advancedApiOpsConfig\":{\"enabled\":true}")
+		addons.AdvancedApiOpsConfig = &addon{Enabled: true}
 	}
 
 	if integrationConfig || org.AddOnsConfig.IntegrationConfig.Enabled {
-		addonPayload = append(addonPayload, "\"integrationConfig\":{\"enabled\":true}")
+		addons.IntegrationConfig = &addon{Enabled: true}
 	}
 
 	if monetizationConfig || org.AddOnsConfig.MonetizationConfig.Enabled {
-		addonPayload = append(addonPayload, "\"monetizationConfig\":{\"enabled\":true}")
+		addons.MonetizationConfig = &addon{Enabled: true}
 	}
 
 	if connectorsConfig || org.AddOnsConfig.ConnectorsPlatformConfig.Enabled {
-		addonPayload = append(addonPayload, "\"connectorsPlatformConfig\":{\"enabled\":true}")
+		addons.ConnectorsPlatformConfig = &addon{Enabled: true}
 	}
 
 	if apiSecurityConfig || org.AddOnsConfig.AdvancedApiSecurityConfig.Enabled {
-		addonPayload = append(addonPayload, "\"apiSecurityConfig\":{\"enabled\":true}")
+		addons.AdvancedApiSecurityConfig = &addon{Enabled: true}
 	}
 
 	if analyticsConfig || org.AddOnsConfig.AnalyticsConfig.Enabled {
-		addonPayload = append(addonPayload, "\"analyticsConfig\":{\"enabled\":true}")
+		addons.AnalyticsConfig = &addon{Enabled: true}
 	}
 
-	payload := "{\"addonsConfig\":{" + strings.Join(addonPayload, ",") + "}}"
+	payloadBytes, err := json.Marshal(struct {
+		AddonsConfig addonsRequest `json:"addonsConfig"`
+	}{AddonsConfig: addons})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg()+":setAddons")

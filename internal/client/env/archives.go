@@ -20,7 +20,6 @@ import (
 	"internal/apiclient"
 	"net/url"
 	"path"
-	"strings"
 )
 
 // generateUploadURL
@@ -64,11 +63,14 @@ func CreateArchive(name string, zipfile string) (respBody []byte, err error) {
 		return nil, err
 	}
 
-	archive := []string{}
-	archive = append(archive, "\"name\":\""+name+"\"")
-	archive = append(archive, "\"gcs_uri\":\""+gcs_uri+"\"")
-
-	payload := "{" + strings.Join(archive, ",") + "}"
+	payloadBytes, err := json.Marshal(struct {
+		Name   string `json:"name"`
+		GcsURI string `json:"gcs_uri"`
+	}{Name: name, GcsURI: gcs_uri})
+	if err != nil {
+		return nil, err
+	}
+	payload := string(payloadBytes)
 
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "environments", apiclient.GetApigeeEnv(), "archiveDeployments")

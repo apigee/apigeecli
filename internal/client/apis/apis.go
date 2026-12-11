@@ -89,7 +89,13 @@ func CreateProxy(name string, proxy string, space string) (respBody []byte, err 
 	}
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 	u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "apis")
-	proxyName := "{\"name\":\"" + name + "\"}"
+	payloadBytes, err := json.Marshal(struct {
+		Name string `json:"name"`
+	}{Name: name})
+	if err != nil {
+		return nil, err
+	}
+	proxyName := string(payloadBytes)
 	respBody, err = apiclient.HttpClient(u.String(), proxyName)
 	return respBody, err
 }
@@ -322,11 +328,13 @@ func Update(name string, labels map[string]string) (respBody []byte, err error) 
 		q.Set("updateMask", "labels")
 		u.RawQuery = q.Encode()
 
-		labelsArr := []string{}
-		for key, value := range labels {
-			labelsArr = append(labelsArr, "\""+key+"\":\""+value+"\"")
+		payloadBytes, err := json.Marshal(struct {
+			Labels map[string]string `json:"labels"`
+		}{Labels: labels})
+		if err != nil {
+			return nil, err
 		}
-		payload := "{\"labels\":{" + strings.Join(labelsArr, ",") + "}}"
+		payload := string(payloadBytes)
 
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "apis", name)
 		respBody, err = apiclient.HttpClient(u.String(), payload, "PATCH")

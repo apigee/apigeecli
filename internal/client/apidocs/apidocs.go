@@ -127,37 +127,49 @@ func createOrUpdate(siteid string, id string, title string, description string, 
 ) (respBody []byte, err error) {
 	u, _ := url.Parse(apiclient.GetApigeeBaseURL())
 
-	apidoc := []string{}
-
-	apidoc = append(apidoc, "\"siteId\":"+"\""+siteid+"\"")
-	apidoc = append(apidoc, "\"title\":"+"\""+title+"\"")
-	apidoc = append(apidoc, "\"apiProductName\":"+"\""+apiProductName+"\"")
-
-	if description != "" {
-		apidoc = append(apidoc, "\"description\":"+"\""+description+"\"")
+	req := struct {
+		SiteID             string   `json:"siteId"`
+		Title              string   `json:"title"`
+		APIProductName     string   `json:"apiProductName"`
+		Description        string   `json:"description,omitempty"`
+		Published          *bool    `json:"published,omitempty"`
+		AnonAllowed        *bool    `json:"anonAllowed,omitempty"`
+		RequireCallbackURL *bool    `json:"requireCallbackUrl,omitempty"`
+		ImageURL           string   `json:"imageUrl,omitempty"`
+		CategoryIDs        []string `json:"categoryIds,omitempty"`
+	}{
+		SiteID:         siteid,
+		Title:          title,
+		APIProductName: apiProductName,
+		Description:    description,
+		ImageURL:       imageUrl,
+		CategoryIDs:    categoryIds,
 	}
 
-	if published != "" {
-		apidoc = append(apidoc, "\"published\":"+published)
+	for _, f := range []struct {
+		name string
+		in   string
+		out  **bool
+	}{
+		{"published", published, &req.Published},
+		{"anonAllowed", anonAllowed, &req.AnonAllowed},
+		{"requireCallbackUrl", requireCallbackUrl, &req.RequireCallbackURL},
+	} {
+		if f.in == "" {
+			continue
+		}
+		b, err := strconv.ParseBool(f.in)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value %q for %s: must be true or false", f.in, f.name)
+		}
+		*f.out = &b
 	}
 
-	if anonAllowed != "" {
-		apidoc = append(apidoc, "\"anonAllowed\":"+anonAllowed)
+	payloadBytes, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
 	}
-
-	if requireCallbackUrl != "" {
-		apidoc = append(apidoc, "\"requireCallbackUrl\":"+requireCallbackUrl)
-	}
-
-	if imageUrl != "" {
-		apidoc = append(apidoc, "\"imageUrl\":"+"\""+imageUrl+"\"")
-	}
-
-	if len(categoryIds) > 0 {
-		apidoc = append(apidoc, "\"categoryIds\":[\""+getArrayStr(categoryIds)+"\"]")
-	}
-
-	payload := "{" + strings.Join(apidoc, ",") + "}"
+	payload := string(payloadBytes)
 
 	if action == CREATE {
 		u.Path = path.Join(u.Path, apiclient.GetApigeeOrg(), "sites", siteid, "apidocs")
